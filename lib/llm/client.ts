@@ -10,11 +10,17 @@
  *   - "openai": any OpenAI-compatible API (Groq, OpenRouter, ...) via
  *       LLM_BASE_URL + LLM_API_KEY + LLM_MODEL (with GROQ_* fallbacks).
  *
- * Everything degrades gracefully: on an unreachable provider, timeout, or bad
- * response, `chatJSON()` returns `null` (never throws) so callers can fall back.
+ * Callers can choose a safe fallback when a provider fails, but they also get a
+ * non-sensitive reason so that a hosted deployment never hides an LLM outage as
+ * a normal parsing result.
  */
 
-export const PROVIDER = (process.env.LLM_PROVIDER || "ollama").toLowerCase();
+const requestedProvider = process.env.LLM_PROVIDER?.toLowerCase();
+
+// An Ollama default is useful on a developer's laptop. On Vercel it can never
+// work, so report a configuration problem instead of silently parsing with the
+// brittle heuristic parser.
+export const PROVIDER = requestedProvider ?? (process.env.VERCEL ? "unconfigured" : "ollama");
 export const TIMEOUT_MS = Number(
   process.env.LLM_TIMEOUT_MS || process.env.OLLAMA_TIMEOUT_MS || 60000,
 );
@@ -30,7 +36,7 @@ export const OPENAI_BASE_URL =
   process.env.GROQ_BASE_URL ||
   "https://api.groq.com/openai/v1";
 export const OPENAI_MODEL =
-  process.env.LLM_MODEL || process.env.GROQ_MODEL || "llama-3.3-70b-versatile";
+  process.env.LLM_MODEL || process.env.GROQ_MODEL || "";
 export const OPENAI_API_KEY =
   process.env.LLM_API_KEY || process.env.GROQ_API_KEY || "";
 
@@ -45,6 +51,12 @@ interface ChatResponse {
   models?: { name?: string }[];
 }
 
+export interface ChatJSONResult {
+  content: string | null;
+  /** Safe to return to the browser: never includes prompts, resume text, or secrets. */
+  detail?: string;
+}
+
 /** Strip any markdown code fences a model may wrap around JSON. */
 export function stripJsonFences(raw: string): string {
   return raw
@@ -53,12 +65,12 @@ export function stripJsonFences(raw: string): string {
     .trim();
 }
 
-/** OpenAI-compatible /chat/completions call. Returns model text or null. */
+/** OpenAI-compatible /chat/completions call. */
 async function callOpenAICompatible(
   messages: ChatMessage[],
   useJsonFormat: boolean,
   signal: AbortSignal,
-): Promise<string | null> {
+): Promise<ChatJSONResult> {
   const body: Record<string, unknown> = {
     model: OPENAI_MODEL,
     messages,
@@ -74,31 +86,46 @@ async function callOpenAICompatible(
     signal,
     body: JSON.stringify(body),
   });
-  if (!res.ok) return null;
+  if (!res.ok) {
+    return { content: null, detail: `The LLM provider returned HTTP ${res.status}.` };
+  }
   const data = (await res.json()) as ChatResponse;
   const c = data?.choices?.[0]?.message?.content;
-  return typeof c === "string" && c.trim() ? c : null;
+  return typeof c === "string" && c.trim()
+    ? { content: c }
+    : { content: null, detail: "The LLM provider returned an empty response." };
 }
 
 /**
  * Run a JSON-mode chat completion against the configured provider.
- * Returns the raw model text (still a JSON string) or `null` on any failure.
+ * Returns the raw model text (still a JSON string) and a safe failure reason.
  */
-export async function chatJSON(
+export async function chatJSONWithStatus(
   messages: ChatMessage[],
   timeoutMs: number = TIMEOUT_MS,
-): Promise<string | null> {
+): Promise<ChatJSONResult> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     if (PROVIDER === "openai") {
-      if (!OPENAI_API_KEY) return null;
+      if (!OPENAI_API_KEY) {
+        return { content: null, detail: "The LLM API key is not configured." };
+      }
+      if (!OPENAI_MODEL) {
+        return { content: null, detail: "The LLM model name is not configured." };
+      }
       // Try with json_object formatting first; retry without it in case the
       // provider (e.g. some OpenRouter free models) rejects response_format.
-      return (
-        (await callOpenAICompatible(messages, true, controller.signal)) ??
-        (await callOpenAICompatible(messages, false, controller.signal))
-      );
+      const jsonMode = await callOpenAICompatible(messages, true, controller.signal);
+      if (jsonMode.content) return jsonMode;
+      return await callOpenAICompatible(messages, false, controller.signal);
+    }
+
+    if (PROVIDER !== "ollama") {
+      return {
+        content: null,
+        detail: "No LLM provider is configured. Set LLM_PROVIDER and its credentials in Vercel.",
+      };
     }
 
     const res = await fetch(`${OLLAMA_BASE_URL}/api/chat`, {
@@ -116,15 +143,33 @@ export async function chatJSON(
         messages,
       }),
     });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      return { content: null, detail: `The local LLM returned HTTP ${res.status}.` };
+    }
     const data = (await res.json()) as ChatResponse;
     const c = data?.message?.content;
-    return typeof c === "string" && c.trim() ? c : null;
-  } catch {
-    return null; // connection refused / timeout / abort
+    return typeof c === "string" && c.trim()
+      ? { content: c }
+      : { content: null, detail: "The local LLM returned an empty response." };
+  } catch (error) {
+    return {
+      content: null,
+      detail:
+        error instanceof DOMException && error.name === "AbortError"
+          ? "The LLM request timed out."
+          : "The LLM provider could not be reached.",
+    };
   } finally {
     clearTimeout(timer);
   }
+}
+
+/** Backwards-compatible content-only helper for the evaluator. */
+export async function chatJSON(
+  messages: ChatMessage[],
+  timeoutMs: number = TIMEOUT_MS,
+): Promise<string | null> {
+  return (await chatJSONWithStatus(messages, timeoutMs)).content;
 }
 
 export interface LLMStatus {
@@ -138,10 +183,19 @@ export async function checkLLM(): Promise<LLMStatus> {
   if (PROVIDER === "openai") {
     return {
       ok: Boolean(OPENAI_API_KEY),
-      model: OPENAI_MODEL,
+      model: OPENAI_MODEL || "not configured",
       detail: OPENAI_API_KEY
-        ? undefined
+        ? OPENAI_MODEL
+          ? undefined
+          : "Set LLM_MODEL (or GROQ_MODEL) to enable this provider."
         : "Provider is 'openai': set LLM_API_KEY (or GROQ_API_KEY) to enable it.",
+    };
+  }
+  if (PROVIDER !== "ollama") {
+    return {
+      ok: false,
+      model: "not configured",
+      detail: "Set LLM_PROVIDER and its credentials in Vercel.",
     };
   }
   try {

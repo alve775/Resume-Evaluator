@@ -4,8 +4,6 @@ import type { Resume } from "@/lib/types";
 
 export const runtime = "nodejs";
 
-const MAX_RESUME_BYTES = 1024 * 1024; // safety cap on incoming payload
-
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();

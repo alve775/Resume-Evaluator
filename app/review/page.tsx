@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { startTransition, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { loadWorkspace, saveWorkspace, clearWorkspace } from "@/lib/client/store";
 import type { Resume } from "@/lib/types";
@@ -22,8 +22,12 @@ export default function ReviewPage() {
   useEffect(() => {
     const ws = loadWorkspace();
     if (ws) {
-      setWorkspace(ws);
-      setResume(ws.resume);
+      // sessionStorage is only available after hydration. Mark this as a
+      // non-urgent transition so it cannot block the initial review page.
+      startTransition(() => {
+        setWorkspace(ws);
+        setResume(ws.resume);
+      });
     }
   }, []);
 
@@ -111,6 +115,13 @@ export default function ReviewPage() {
           <p className="text-sm text-slate-500">
             Source: {workspace.filename} ({workspace.format.toUpperCase()})
           </p>
+          {workspace.parser?.engine === "heuristic" ? (
+            <p className="mt-2 max-w-2xl rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+              AI parsing was unavailable, so this used the basic parser. Check every section before exporting. {workspace.parser.detail}
+            </p>
+          ) : workspace.parser?.engine === "llm" ? (
+            <p className="mt-1 text-xs text-emerald-700">Parsed with AI-assisted structure detection.</p>
+          ) : null}
         </div>
         <button
           type="button"

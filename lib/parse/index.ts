@@ -22,6 +22,13 @@ function stripPageFurniture(text: string): string {
 }
 
 export type UploadFormat = "pdf" | "docx";
+export type ParserEngine = "llm" | "heuristic";
+
+export interface ParserStatus {
+  engine: ParserEngine;
+  /** Safe status text for the user; never includes the resume or credentials. */
+  detail?: string;
+}
 
 export function detectFormat(
   filename: string,
@@ -44,11 +51,13 @@ export interface ParseResult {
   text: string;
   resume: Resume;
   format: UploadFormat;
+  parser: ParserStatus;
 }
 
 /**
  * Orchestrates parsing: extract text from the uploaded file, then map it into
- * the canonical structured Resume via the heuristic parser.
+ * the canonical structured Resume via the LLM, with a clearly identified
+ * heuristic fallback when the LLM is unavailable.
  */
 export async function parseResumeFile(
   buffer: Buffer,
@@ -76,6 +85,18 @@ export async function parseResumeFile(
   // Prefer the LLM to structure the resume — it understands arbitrary/compound
   // section headings and won't spill one section into another. Fall back to the
   // heuristic regex parser when the LLM is unavailable or returns nothing usable.
-  const resume = (await structureResumeWithLLM(text)) ?? structureResume(text);
-  return { text, resume, format };
+  const llmResult = await structureResumeWithLLM(text);
+  if (llmResult.resume) {
+    return { text, resume: llmResult.resume, format, parser: { engine: "llm" } };
+  }
+
+  return {
+    text,
+    resume: structureResume(text),
+    format,
+    parser: {
+      engine: "heuristic",
+      detail: llmResult.detail ?? "The AI parser was unavailable.",
+    },
+  };
 }

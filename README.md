@@ -37,7 +37,7 @@ Create your local environment file:
 cp .env.example .env
 ```
 
-The application works with its built-in rule-based evaluator. To enable LLM-assisted evaluation, configure the provider and credentials in `.env`; never commit this file.
+The application uses an LLM to reliably reconstruct sections from PDFs, especially two-column CVs. To enable it, configure the provider and credentials in `.env`; never commit this file.
 
 Start the development server:
 
@@ -46,6 +46,19 @@ npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) in your browser.
+
+## Deploy on Vercel
+
+Add the same non-empty LLM settings from your local `.env` to **Vercel → Project → Settings → Environment Variables**, for the Production environment:
+
+```text
+LLM_PROVIDER=openai
+LLM_BASE_URL=your OpenAI-compatible provider URL
+LLM_API_KEY=your provider API key
+LLM_MODEL=your configured model name
+```
+
+Then redeploy. Do not upload `.env` or paste its API key into GitHub. If the provider is missing or unavailable, the review screen now displays a yellow warning that the basic parser was used; for complex or two-column CVs, fix the provider configuration before exporting.
 
 ## Available commands
 

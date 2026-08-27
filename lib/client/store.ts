@@ -1,6 +1,6 @@
 import type { Resume } from "@/lib/types";
 import type { Evaluation } from "@/lib/evaluate/types";
-import type { UploadFormat } from "@/lib/parse";
+import type { ParserStatus, UploadFormat } from "@/lib/parse";
 
 const KEY = "resume-workspace-v1";
 
@@ -9,6 +9,7 @@ export interface Workspace {
   evaluation: Evaluation;
   format: UploadFormat;
   filename: string;
+  parser?: ParserStatus;
 }
 
 export function saveWorkspace(ws: Workspace): void {

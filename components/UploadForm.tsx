@@ -3,6 +3,7 @@
 import { useRef, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { saveWorkspace, type Workspace } from "@/lib/client/store";
+import type { ParserStatus } from "@/lib/parse";
 
 const ACCEPT = ".pdf,.docx";
 // Vercel Functions accept request bodies up to 4.5 MB. Leave headroom for
@@ -30,6 +31,17 @@ function isParseResponse(
       data.evaluation !== null &&
       (data.format === "pdf" || data.format === "docx"),
   );
+}
+
+function parserStatusFrom(data: Record<string, unknown>): ParserStatus | undefined {
+  const parser = data.parser;
+  if (!parser || typeof parser !== "object") return undefined;
+  const value = parser as Record<string, unknown>;
+  if (value.engine !== "llm" && value.engine !== "heuristic") return undefined;
+  return {
+    engine: value.engine,
+    detail: typeof value.detail === "string" ? value.detail : undefined,
+  };
 }
 
 export default function UploadForm() {
@@ -77,6 +89,7 @@ export default function UploadForm() {
           evaluation: data.evaluation,
           format: data.format,
           filename: file.name,
+          parser: parserStatusFrom(data),
         });
         router.push("/review");
       } catch {

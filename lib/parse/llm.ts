@@ -8,7 +8,11 @@ import type {
   AdditionalSection,
 } from "@/lib/types";
 import { emptyResume } from "@/lib/types";
-import { chatJSON, stripJsonFences, type ChatMessage } from "@/lib/llm/client";
+import {
+  chatJSONWithStatus,
+  stripJsonFences,
+  type ChatMessage,
+} from "@/lib/llm/client";
 
 /**
  * LLM-based resume *structuring*.
@@ -227,14 +231,23 @@ function parseResumeJson(rawText: string): Resume | null {
  * Structure raw resume text with the configured LLM. Returns `null` on any
  * failure so the caller can fall back to the heuristic regex parser.
  */
+export interface LLMStructureResult {
+  resume: Resume | null;
+  /** Safe provider status for the UI; excludes user data and secrets. */
+  detail?: string;
+}
+
 export async function structureResumeWithLLM(
   text: string,
-): Promise<Resume | null> {
+): Promise<LLMStructureResult> {
   const messages: ChatMessage[] = [
     { role: "system", content: SYSTEM_PROMPT },
     { role: "user", content: buildUserPrompt(text) },
   ];
-  const content = await chatJSON(messages);
-  if (!content) return null;
-  return parseResumeJson(content);
+  const result = await chatJSONWithStatus(messages);
+  if (!result.content) return { resume: null, detail: result.detail };
+  const resume = parseResumeJson(result.content);
+  return resume
+    ? { resume }
+    : { resume: null, detail: "The LLM returned an invalid resume structure." };
 }

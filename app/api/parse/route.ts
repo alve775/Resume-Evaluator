@@ -24,7 +24,7 @@ export async function POST(req: NextRequest) {
     }
 
     const buffer = Buffer.from(await file.arrayBuffer());
-    const { resume, format } = await parseResumeFile(
+    const { resume, format, parser } = await parseResumeFile(
       buffer,
       file.name,
       file.type,
@@ -37,7 +37,7 @@ export async function POST(req: NextRequest) {
       evaluation = await new RuleBasedEvaluator().evaluate(resume);
     }
 
-    return NextResponse.json({ resume, evaluation, format });
+    return NextResponse.json({ resume, evaluation, format, parser });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Failed to parse resume.";
     return NextResponse.json({ error: message }, { status: 500 });
