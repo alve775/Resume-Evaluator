@@ -13,8 +13,7 @@ const nextConfig: NextConfig = {
   // DOCX, because the bad import is top-level in lib/parse. Externalizing these
   // Node-only libs makes Node require() their CJS builds at runtime instead.
   // (@react-pdf/renderer is already auto-externalized by Next.)
-  serverExternalPackages: ["pdf-parse", "mammoth", "docx"],
+  serverExternalPackages: ["pdf-parse", "@napi-rs/canvas", "mammoth", "docx"],
 };
 
 export default nextConfig;
-
