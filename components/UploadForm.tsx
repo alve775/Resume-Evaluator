@@ -2,9 +2,35 @@
 
 import { useRef, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { saveWorkspace } from "@/lib/client/store";
+import { saveWorkspace, type Workspace } from "@/lib/client/store";
 
 const ACCEPT = ".pdf,.docx";
+// Vercel Functions accept request bodies up to 4.5 MB. Leave headroom for
+// multipart form data so the platform never replaces our JSON error response.
+const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
+
+async function readApiResponse(res: Response): Promise<Record<string, unknown> | null> {
+  const contentType = res.headers.get("content-type") ?? "";
+  if (!contentType.includes("application/json")) return null;
+  try {
+    return (await res.json()) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+
+function isParseResponse(
+  data: Record<string, unknown> | null,
+): data is Omit<Workspace, "filename"> {
+  return Boolean(
+    data &&
+      typeof data.resume === "object" &&
+      data.resume !== null &&
+      typeof data.evaluation === "object" &&
+      data.evaluation !== null &&
+      (data.format === "pdf" || data.format === "docx"),
+  );
+}
 
 export default function UploadForm() {
   const router = useRouter();
@@ -22,14 +48,28 @@ export default function UploadForm() {
         setError("Please upload a PDF or DOCX file.");
         return;
       }
+      if (file.size > MAX_UPLOAD_BYTES) {
+        setError("This file is too large. Please upload a PDF or DOCX smaller than 4 MB.");
+        return;
+      }
       setBusy(true);
       try {
         const form = new FormData();
         form.append("file", file);
         const res = await fetch("/api/parse", { method: "POST", body: form });
-        const data = await res.json();
+        const data = await readApiResponse(res);
         if (!res.ok) {
-          setError(data.error || "Failed to parse the file.");
+          const message = typeof data?.error === "string" ? data.error : null;
+          setError(
+            message ??
+              (res.status === 413
+                ? "This file is too large. Please upload a PDF or DOCX smaller than 4 MB."
+                : `The server could not process this file (error ${res.status}). Please try again.`),
+          );
+          return;
+        }
+        if (!isParseResponse(data)) {
+          setError("The server returned an invalid response. Please try again.");
           return;
         }
         saveWorkspace({
@@ -40,7 +80,7 @@ export default function UploadForm() {
         });
         router.push("/review");
       } catch {
-        setError("Something went wrong. Please try again.");
+        setError("The upload could not reach the server. Check your connection and try again.");
       } finally {
         setBusy(false);
       }
