@@ -11,10 +11,14 @@ import {
   dateRange,
 } from "../docx-shared";
 
+function formatDisplayLink(val: string): string {
+  return val.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
+}
+
 /**
- * Plain, minimal, single-column DOCX — mirrors the minimal PDF template.
+ * Plain, minimal, single-column DOCX (Times New Roman) — mirrors the minimal PDF template.
  */
-export function minimalToDocx(resume: Resume): Document {
+export function minimalToDocx(resume: Resume, fontName: string): Document {
   const c = resume.contact;
   const children: Paragraph[] = [];
 
@@ -23,7 +27,7 @@ export function minimalToDocx(resume: Resume): Document {
     children.push(
       new Paragraph({
         spacing: { after: 20 },
-        children: [new TextRun({ text: c.name, bold: true, size: 40, color: DOCX.INK })],
+        children: [new TextRun({ text: c.name, bold: true, size: 44, color: DOCX.INK })],
       }),
     );
   }
@@ -31,17 +35,24 @@ export function minimalToDocx(resume: Resume): Document {
     children.push(
       new Paragraph({
         spacing: { after: 60 },
-        children: [new TextRun({ text: c.title, size: 21, color: DOCX.MUTE })],
+        children: [new TextRun({ text: c.title, size: 22, color: DOCX.MUTE })],
       }),
     );
   }
-  const contactBits = [c.email, c.phone, c.location, c.linkedin, c.website].filter(Boolean);
+
+  const contactBits: string[] = [];
+  if (c.email) contactBits.push(c.email);
+  if (c.phone) contactBits.push(c.phone);
+  if (c.location) contactBits.push(c.location);
+  if (c.linkedin) contactBits.push(formatDisplayLink(c.linkedin));
+  if (c.website) contactBits.push(formatDisplayLink(c.website));
+
   children.push(
     new Paragraph({
       spacing: { after: 140 },
       border: { bottom: { style: BorderStyle.SINGLE, size: 4, color: DOCX.LINE } },
       children: contactBits.length
-        ? [new TextRun({ text: contactBits.join("   |   "), size: 18, color: DOCX.MUTE })]
+        ? [new TextRun({ text: contactBits.join("   |   "), size: 19, color: DOCX.MUTE })]
         : [],
     }),
   );
@@ -67,7 +78,7 @@ export function minimalToDocx(resume: Resume): Document {
   if (resume.projects.length) {
     children.push(sectionHeading("Projects"));
     for (const p of resume.projects) {
-      children.push(entryPara(p.name, p.link ? `  (${p.link})` : undefined));
+      children.push(entryPara(p.name, p.link ? `  (${formatDisplayLink(p.link)})` : undefined));
       if (p.description) children.push(metaPara(p.description, 19));
       for (const b of p.bullets) children.push(bulletPara(b));
     }
@@ -96,6 +107,7 @@ export function minimalToDocx(resume: Resume): Document {
   }
 
   return new Document({
+    styles: { default: { document: { run: { font: fontName } } } },
     sections: [
       {
         properties: { page: { margin: { top: 720, bottom: 720, left: 900, right: 900 } } },

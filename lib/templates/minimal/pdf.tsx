@@ -8,90 +8,77 @@ import {
   Link,
 } from "@react-pdf/renderer";
 import type { Resume, Experience } from "@/lib/types";
+import type { PdfFontPair } from "../fonts";
 
-// ── Plain, minimal, professional ──────────────────────────────────────────
-// One sans typeface (Helvetica), monochrome ink + grays, classic underlined
-// section headings. No accent color, no decoration. ATS-safe single column.
-const INK = "#1a1a1a"; // name + headings
-const BODY = "#333333"; // body copy
-const MUTE = "#666666"; // dates, contact, secondary
+// ── Plain, minimal, professional ───────────────────────────────────────────
+const INK = "#111111"; // name + headings
+const BODY = "#222222"; // body copy
+const MUTE = "#555555"; // dates, contact, secondary
 const LINE = "#cccccc"; // hairlines
 
-const styles = StyleSheet.create({
-  page: {
-    paddingVertical: 38,
-    paddingHorizontal: 46,
-    fontFamily: "Helvetica",
-    fontSize: 9.5,
-    lineHeight: 1.32,
-    color: BODY,
-  },
+function formatDisplayLink(val: string): string {
+  return val.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
+}
 
-  // Header
-  name: {
-    fontSize: 20,
-    fontFamily: "Helvetica-Bold",
-    color: INK,
-    lineHeight: 1.12,
-  },
-  title: { fontSize: 10.5, color: MUTE, marginTop: 2 },
-  headerRule: {
-    borderBottomWidth: 1,
-    borderBottomColor: LINE,
-    marginTop: 7,
-    paddingBottom: 6,
-  },
-  contactRow: { flexDirection: "row", flexWrap: "wrap", marginTop: 6 },
-  contactItem: { fontSize: 9, color: MUTE },
-  contactSep: { fontSize: 9, color: LINE, marginHorizontal: 5 },
-  contactLink: { color: MUTE, textDecoration: "none" },
+const makeStyles = (font: PdfFontPair) =>
+  StyleSheet.create({
+    page: {
+      paddingVertical: 36,
+      paddingHorizontal: 44,
+      fontFamily: font.regular,
+      fontSize: 10,
+      lineHeight: 1.35,
+      color: BODY,
+    },
 
-  // Section heading (uppercase, letter-spaced, underlined)
-  sectionTitle: {
-    fontSize: 10,
-    fontFamily: "Helvetica-Bold",
-    color: INK,
-    textTransform: "uppercase",
-    letterSpacing: 1,
-    borderBottomWidth: 0.75,
-    borderBottomColor: LINE,
-    paddingBottom: 2.5,
-    marginTop: 11,
-    marginBottom: 5,
-  },
+    // Header
+    name: { fontSize: 22, fontFamily: font.bold, color: INK, lineHeight: 1.15 },
+    title: { fontSize: 11, color: MUTE, marginTop: 2 },
+    headerRule: { borderBottomWidth: 1, borderBottomColor: LINE, marginTop: 8, paddingBottom: 6 },
+    contactRow: { flexDirection: "row", flexWrap: "wrap", marginTop: 4 },
+    contactItem: { fontSize: 9.5, color: MUTE },
+    contactSep: { fontSize: 9.5, color: LINE, marginHorizontal: 6 },
+    contactLink: { color: MUTE, textDecoration: "none" },
 
-  summaryText: { color: BODY },
+    // Section heading
+    sectionTitle: {
+      fontSize: 11,
+      fontFamily: font.bold,
+      color: INK,
+      textTransform: "uppercase",
+      letterSpacing: 1.2,
+      borderBottomWidth: 0.75,
+      borderBottomColor: LINE,
+      paddingBottom: 2,
+      marginTop: 12,
+      marginBottom: 6,
+    },
 
-  // Entries
-  entry: { marginBottom: 6 },
-  entryTop: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-end",
-  },
-  entryTitle: { fontFamily: "Helvetica-Bold", fontSize: 10, color: INK },
-  entryOrg: { fontFamily: "Helvetica", fontSize: 10, color: BODY },
-  entryDates: { fontSize: 9, color: MUTE, marginLeft: 10 },
-  entryMeta: { fontSize: 9, color: MUTE, marginTop: 1 },
-  projMeta: { fontSize: 9, color: MUTE, marginTop: 1 },
+    summaryText: { color: BODY, lineHeight: 1.35 },
 
-  // Bullets
-  bullet: { flexDirection: "row", marginTop: 1.8 },
-  bulletDot: { width: 11, color: BODY, fontSize: 9.5 },
-  bulletText: { flex: 1, color: BODY },
+    // Entries
+    entry: { marginBottom: 7 },
+    entryTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end" },
+    entryTitle: { fontFamily: font.bold, fontSize: 10.5, color: INK },
+    entryOrg: { fontFamily: font.regular, fontSize: 10.5, color: BODY },
+    entryDates: { fontSize: 9.5, color: MUTE, marginLeft: 10 },
+    entryMeta: { fontSize: 9.5, color: MUTE, marginTop: 1 },
+    projMeta: { fontSize: 9.5, color: MUTE, marginTop: 1 },
 
-  // Skills
-  skillRow: { flexDirection: "row", marginBottom: 2.5 },
-  skillLabel: {
-    width: 104,
-    fontFamily: "Helvetica-Bold",
-    fontSize: 9.5,
-    color: INK,
-  },
-  skillItems: { flex: 1, color: BODY },
-});
+    // Bullets
+    bullet: { flexDirection: "row", marginTop: 2 },
+    bulletDot: { width: 12, color: BODY, fontSize: 10 },
+    bulletText: { flex: 1, color: BODY, lineHeight: 1.35 },
 
-function Bullet({ children }: { children: React.ReactNode }) {
+    // Skills
+    skillRow: { marginBottom: 3, lineHeight: 1.35 },
+    skillLabel: { fontFamily: font.bold, fontSize: 10, color: INK },
+    skillItems: { color: BODY },
+  });
+
+type Styles = ReturnType<typeof makeStyles>;
+
+function Bullet({ children, styles }: { children: React.ReactNode; styles: Styles }) {
   return (
     <View style={styles.bullet}>
       <Text style={styles.bulletDot}>•</Text>
@@ -100,24 +87,16 @@ function Bullet({ children }: { children: React.ReactNode }) {
   );
 }
 
-function Header({ resume }: { resume: Resume }) {
+function Header({ resume, styles }: { resume: Resume; styles: Styles }) {
   const c = resume.contact;
-  const items: { key: string; value: string; href?: string }[] = [];
-  if (c.email) items.push({ key: "email", value: c.email, href: `mailto:${c.email}` });
-  if (c.phone) items.push({ key: "phone", value: c.phone });
-  if (c.location) items.push({ key: "loc", value: c.location });
+  const items: { key: string; label: string; href?: string }[] = [];
+  if (c.email) items.push({ key: "email", label: c.email, href: `mailto:${c.email}` });
+  if (c.phone) items.push({ key: "phone", label: c.phone });
+  if (c.location) items.push({ key: "loc", label: c.location });
   if (c.linkedin)
-    items.push({
-      key: "in",
-      value: c.linkedin,
-      href: c.linkedin.startsWith("http") ? c.linkedin : `https://${c.linkedin}`,
-    });
+    items.push({ key: "in", label: formatDisplayLink(c.linkedin), href: c.linkedin.startsWith("http") ? c.linkedin : `https://${c.linkedin}` });
   if (c.website)
-    items.push({
-      key: "web",
-      value: c.website,
-      href: c.website.startsWith("http") ? c.website : `https://${c.website}`,
-    });
+    items.push({ key: "web", label: formatDisplayLink(c.website), href: c.website.startsWith("http") ? c.website : `https://${c.website}` });
 
   return (
     <View>
@@ -130,11 +109,9 @@ function Header({ resume }: { resume: Resume }) {
               <React.Fragment key={it.key}>
                 {i > 0 ? <Text style={styles.contactSep}>|</Text> : null}
                 {it.href ? (
-                  <Link src={it.href} style={[styles.contactItem, styles.contactLink]}>
-                    {it.value}
-                  </Link>
+                  <Link src={it.href} style={[styles.contactItem, styles.contactLink]}>{it.label}</Link>
                 ) : (
-                  <Text style={styles.contactItem}>{it.value}</Text>
+                  <Text style={styles.contactItem}>{it.label}</Text>
                 )}
               </React.Fragment>
             ))}
@@ -147,7 +124,7 @@ function Header({ resume }: { resume: Resume }) {
   );
 }
 
-function Exp({ item }: { item: Experience }) {
+function Exp({ item, styles }: { item: Experience; styles: Styles }) {
   const heading = [item.role, item.company].filter(Boolean);
   return (
     <View style={styles.entry} wrap={false}>
@@ -164,17 +141,18 @@ function Exp({ item }: { item: Experience }) {
       </View>
       {item.location ? <Text style={styles.entryMeta}>{item.location}</Text> : null}
       {item.bullets.map((b, i) => (
-        <Bullet key={i}>{b}</Bullet>
+        <Bullet key={i} styles={styles}>{b}</Bullet>
       ))}
     </View>
   );
 }
 
-export function MinimalPdfView({ resume }: { resume: Resume }) {
+export function MinimalPdfView({ resume, font }: { resume: Resume; font: PdfFontPair }) {
+  const styles = makeStyles(font);
   return (
     <Document>
       <Page size="LETTER" style={styles.page}>
-        <Header resume={resume} />
+        <Header resume={resume} styles={styles} />
 
         {resume.summary ? (
           <View>
@@ -187,7 +165,7 @@ export function MinimalPdfView({ resume }: { resume: Resume }) {
           <View>
             <Text style={styles.sectionTitle}>Experience</Text>
             {resume.experience.map((e) => (
-              <Exp key={e.id} item={e} />
+              <Exp key={e.id} item={e} styles={styles} />
             ))}
           </View>
         )}
@@ -197,19 +175,19 @@ export function MinimalPdfView({ resume }: { resume: Resume }) {
             <Text style={styles.sectionTitle}>Projects</Text>
             {resume.projects.map((p) => (
               <View key={p.id} style={styles.entry} wrap={false}>
-                <Text style={styles.entryTitle}>
-                  {p.name}
-                  {p.link ? (
-                    <Link src={p.link} style={styles.contactLink}>
-                      {"  ↗"}
-                    </Link>
-                  ) : null}
-                </Text>
-                {p.description ? (
-                  <Text style={styles.projMeta}>{p.description}</Text>
-                ) : null}
+                <View style={styles.entryTop}>
+                  <Text style={styles.entryTitle}>
+                    {p.name}
+                    {p.link ? (
+                      <Link src={p.link.startsWith("http") ? p.link : `https://${p.link}`} style={styles.contactLink}>
+                        {` (${formatDisplayLink(p.link)})`}
+                      </Link>
+                    ) : null}
+                  </Text>
+                </View>
+                {p.description ? <Text style={styles.projMeta}>{p.description}</Text> : null}
                 {p.bullets.map((b, i) => (
-                  <Bullet key={i}>{b}</Bullet>
+                  <Bullet key={i} styles={styles}>{b}</Bullet>
                 ))}
               </View>
             ))}
@@ -241,8 +219,10 @@ export function MinimalPdfView({ resume }: { resume: Resume }) {
             <Text style={styles.sectionTitle}>Skills</Text>
             {resume.skills.map((s) => (
               <View key={s.id} style={styles.skillRow}>
-                {s.name ? <Text style={styles.skillLabel}>{s.name}</Text> : null}
-                <Text style={styles.skillItems}>{s.items.join(", ")}</Text>
+                <Text>
+                  {s.name ? <Text style={styles.skillLabel}>{`${s.name}: `}</Text> : null}
+                  <Text style={styles.skillItems}>{s.items.join(", ")}</Text>
+                </Text>
               </View>
             ))}
           </View>
@@ -252,7 +232,7 @@ export function MinimalPdfView({ resume }: { resume: Resume }) {
           <View key={sec.id}>
             <Text style={styles.sectionTitle}>{sec.heading}</Text>
             {sec.bullets.map((b, i) => (
-              <Bullet key={i}>{b}</Bullet>
+              <Bullet key={i} styles={styles}>{b}</Bullet>
             ))}
           </View>
         ))}

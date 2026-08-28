@@ -8,76 +8,75 @@ import {
   Link,
 } from "@react-pdf/renderer";
 import type { Resume, Experience } from "@/lib/types";
+import type { PdfFontPair } from "../fonts";
 
-// ── Plain two-column ──────────────────────────────────────────────────────
-// Same plain, monochrome language as the minimal template, in a light
-// two-column layout: a slim left rail (contact / skills / education) beside a
-// main column (summary / experience / projects / everything else). No dark
-// sidebar, no accent — denser than minimal, for content-heavier resumes.
-const INK = "#1a1a1a";
-const BODY = "#333333";
-const MUTE = "#666666";
+// ── Plain two-column ───────────────────────────────────────────────────────
+const INK = "#111111";
+const BODY = "#222222";
+const MUTE = "#555555";
 const LINE = "#cccccc";
 
-const styles = StyleSheet.create({
-  page: {
-    paddingVertical: 38,
-    paddingHorizontal: 44,
-    fontFamily: "Helvetica",
-    fontSize: 9.5,
-    lineHeight: 1.32,
-    color: BODY,
-  },
+function formatDisplayLink(val: string): string {
+  return val.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
+}
 
-  // Header (full width, above the columns)
-  name: { fontSize: 20, fontFamily: "Helvetica-Bold", color: INK, lineHeight: 1.12 },
-  title: { fontSize: 10.5, color: MUTE, marginTop: 2 },
-  headerRule: {
-    borderBottomWidth: 1,
-    borderBottomColor: LINE,
-    marginTop: 7,
-    marginBottom: 12,
-  },
+const makeStyles = (font: PdfFontPair) =>
+  StyleSheet.create({
+    page: {
+      paddingVertical: 36,
+      paddingHorizontal: 44,
+      fontFamily: font.regular,
+      fontSize: 10,
+      lineHeight: 1.35,
+      color: BODY,
+    },
 
-  // Columns
-  columns: { flexDirection: "row" },
-  rail: { width: "33%", paddingRight: 14, borderRightWidth: 0.75, borderRightColor: LINE },
-  main: { width: "67%", paddingLeft: 16 },
+    // Header (full width, above the columns)
+    name: { fontSize: 22, fontFamily: font.bold, color: INK, lineHeight: 1.15 },
+    title: { fontSize: 11, color: MUTE, marginTop: 2 },
+    headerRule: { borderBottomWidth: 1, borderBottomColor: LINE, marginTop: 8, marginBottom: 12 },
 
-  // Headings — shared style, two sizes
-  sectionTitle: {
-    fontFamily: "Helvetica-Bold",
-    color: INK,
-    textTransform: "uppercase",
-    letterSpacing: 1,
-    borderBottomWidth: 0.75,
-    borderBottomColor: LINE,
-    paddingBottom: 2.5,
-  },
-  mainHead: { fontSize: 10, marginTop: 11, marginBottom: 5 },
-  railHead: { fontSize: 8.5, marginTop: 12, marginBottom: 5 },
-  railHeadFirst: { fontSize: 8.5, marginTop: 0, marginBottom: 5 },
+    // Columns
+    columns: { flexDirection: "row" },
+    rail: { width: "32%", paddingRight: 14, borderRightWidth: 0.75, borderRightColor: LINE },
+    main: { width: "68%", paddingLeft: 16 },
 
-  // Rail content
-  railText: { fontSize: 8.5, color: BODY, marginBottom: 2 },
-  railMuted: { fontSize: 8.5, color: MUTE, marginBottom: 2 },
-  railLabel: { fontSize: 8.5, fontFamily: "Helvetica-Bold", color: INK, marginTop: 3 },
-  railLink: { color: BODY, textDecoration: "none" },
+    // Headings
+    sectionTitle: {
+      fontFamily: font.bold,
+      color: INK,
+      textTransform: "uppercase",
+      letterSpacing: 1.1,
+      borderBottomWidth: 0.75,
+      borderBottomColor: LINE,
+      paddingBottom: 2,
+    },
+    mainHead: { fontSize: 11, marginTop: 12, marginBottom: 6 },
+    railHead: { fontSize: 9.5, marginTop: 12, marginBottom: 5 },
+    railHeadFirst: { fontSize: 9.5, marginTop: 0, marginBottom: 5 },
 
-  // Main content
-  summaryText: { color: BODY },
-  entry: { marginBottom: 6 },
-  entryTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end" },
-  entryTitle: { fontFamily: "Helvetica-Bold", fontSize: 10, color: INK },
-  entryOrg: { fontFamily: "Helvetica", fontSize: 10, color: BODY },
-  entryDates: { fontSize: 9, color: MUTE, marginLeft: 10 },
-  projMeta: { fontSize: 9, color: MUTE, marginTop: 1 },
-  bullet: { flexDirection: "row", marginTop: 1.8 },
-  bulletDot: { width: 11, color: BODY, fontSize: 9.5 },
-  bulletText: { flex: 1, color: BODY },
-});
+    // Rail content
+    railText: { fontSize: 9.5, color: BODY, marginBottom: 3, lineHeight: 1.3 },
+    railMuted: { fontSize: 9, color: MUTE, marginBottom: 2 },
+    railLabel: { fontSize: 9.5, fontFamily: font.bold, color: INK, marginTop: 3 },
+    railLink: { color: BODY, textDecoration: "none" },
 
-function Bullet({ children }: { children: React.ReactNode }) {
+    // Main content
+    summaryText: { color: BODY, lineHeight: 1.35 },
+    entry: { marginBottom: 7 },
+    entryTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end" },
+    entryTitle: { fontFamily: font.bold, fontSize: 10.5, color: INK },
+    entryOrg: { fontFamily: font.regular, fontSize: 10.5, color: BODY },
+    entryDates: { fontSize: 9.5, color: MUTE, marginLeft: 10 },
+    projMeta: { fontSize: 9.5, color: MUTE, marginTop: 1 },
+    bullet: { flexDirection: "row", marginTop: 2 },
+    bulletDot: { width: 12, color: BODY, fontSize: 10 },
+    bulletText: { flex: 1, color: BODY, lineHeight: 1.35 },
+  });
+
+type Styles = ReturnType<typeof makeStyles>;
+
+function Bullet({ children, styles }: { children: React.ReactNode; styles: Styles }) {
   return (
     <View style={styles.bullet}>
       <Text style={styles.bulletDot}>•</Text>
@@ -86,7 +85,7 @@ function Bullet({ children }: { children: React.ReactNode }) {
   );
 }
 
-function Exp({ item }: { item: Experience }) {
+function Exp({ item, styles }: { item: Experience; styles: Styles }) {
   const heading = [item.role, item.company].filter(Boolean);
   return (
     <View style={styles.entry} wrap={false}>
@@ -102,46 +101,41 @@ function Exp({ item }: { item: Experience }) {
         ) : null}
       </View>
       {item.bullets.map((b, i) => (
-        <Bullet key={i}>{b}</Bullet>
+        <Bullet key={i} styles={styles}>{b}</Bullet>
       ))}
     </View>
   );
 }
 
-export function ProfessionalPdfView({ resume }: { resume: Resume }) {
+export function ProfessionalPdfView({ resume, font }: { resume: Resume; font: PdfFontPair }) {
+  const styles = makeStyles(font);
   const c = resume.contact;
-  const contactItems: { key: string; value: string; href?: string }[] = [];
-  if (c.email) contactItems.push({ key: "email", value: c.email, href: `mailto:${c.email}` });
-  if (c.phone) contactItems.push({ key: "phone", value: c.phone });
-  if (c.location) contactItems.push({ key: "loc", value: c.location });
+  const contactItems: { key: string; label: string; href?: string }[] = [];
+  if (c.email) contactItems.push({ key: "email", label: c.email, href: `mailto:${c.email}` });
+  if (c.phone) contactItems.push({ key: "phone", label: c.phone });
+  if (c.location) contactItems.push({ key: "loc", label: c.location });
   if (c.linkedin)
-    contactItems.push({ key: "in", value: c.linkedin, href: c.linkedin.startsWith("http") ? c.linkedin : `https://${c.linkedin}` });
+    contactItems.push({ key: "in", label: formatDisplayLink(c.linkedin), href: c.linkedin.startsWith("http") ? c.linkedin : `https://${c.linkedin}` });
   if (c.website)
-    contactItems.push({ key: "web", value: c.website, href: c.website.startsWith("http") ? c.website : `https://${c.website}` });
+    contactItems.push({ key: "web", label: formatDisplayLink(c.website), href: c.website.startsWith("http") ? c.website : `https://${c.website}` });
 
   return (
     <Document>
       <Page size="LETTER" style={styles.page}>
-        {/* Header */}
         {c.name ? <Text style={styles.name}>{c.name}</Text> : null}
         {c.title ? <Text style={styles.title}>{c.title}</Text> : null}
         <View style={styles.headerRule} />
 
         <View style={styles.columns}>
-          {/* Left rail */}
           <View style={styles.rail}>
             {contactItems.length ? (
               <View>
                 <Text style={[styles.sectionTitle, styles.railHeadFirst]}>Contact</Text>
                 {contactItems.map((it) =>
                   it.href ? (
-                    <Link key={it.key} src={it.href} style={[styles.railText, styles.railLink]}>
-                      {it.value}
-                    </Link>
+                    <Link key={it.key} src={it.href} style={[styles.railText, styles.railLink]}>{it.label}</Link>
                   ) : (
-                    <Text key={it.key} style={styles.railText}>
-                      {it.value}
-                    </Text>
+                    <Text key={it.key} style={styles.railText}>{it.label}</Text>
                   ),
                 )}
               </View>
@@ -149,11 +143,9 @@ export function ProfessionalPdfView({ resume }: { resume: Resume }) {
 
             {resume.skills.length ? (
               <View>
-                <Text style={[styles.sectionTitle, contactItems.length ? styles.railHead : styles.railHeadFirst]}>
-                  Skills
-                </Text>
+                <Text style={[styles.sectionTitle, contactItems.length ? styles.railHead : styles.railHeadFirst]}>Skills</Text>
                 {resume.skills.map((s) => (
-                  <View key={s.id}>
+                  <View key={s.id} style={{ marginBottom: 4 }}>
                     {s.name ? <Text style={styles.railLabel}>{s.name}</Text> : null}
                     <Text style={styles.railText}>{s.items.join(", ")}</Text>
                   </View>
@@ -169,9 +161,7 @@ export function ProfessionalPdfView({ resume }: { resume: Resume }) {
                     <Text style={styles.railLabel}>{ed.institution}</Text>
                     {ed.degree ? <Text style={styles.railText}>{ed.degree}</Text> : null}
                     {ed.startDate || ed.endDate ? (
-                      <Text style={styles.railMuted}>
-                        {[ed.startDate, ed.endDate].filter(Boolean).join(" – ")}
-                      </Text>
+                      <Text style={styles.railMuted}>{[ed.startDate, ed.endDate].filter(Boolean).join(" – ")}</Text>
                     ) : null}
                     {ed.detail ? <Text style={styles.railMuted}>{ed.detail}</Text> : null}
                   </View>
@@ -180,7 +170,6 @@ export function ProfessionalPdfView({ resume }: { resume: Resume }) {
             ) : null}
           </View>
 
-          {/* Main column */}
           <View style={styles.main}>
             {resume.summary ? (
               <View>
@@ -193,7 +182,7 @@ export function ProfessionalPdfView({ resume }: { resume: Resume }) {
               <View>
                 <Text style={[styles.sectionTitle, styles.mainHead]}>Experience</Text>
                 {resume.experience.map((e) => (
-                  <Exp key={e.id} item={e} />
+                  <Exp key={e.id} item={e} styles={styles} />
                 ))}
               </View>
             ) : null}
@@ -203,17 +192,19 @@ export function ProfessionalPdfView({ resume }: { resume: Resume }) {
                 <Text style={[styles.sectionTitle, styles.mainHead]}>Projects</Text>
                 {resume.projects.map((p) => (
                   <View key={p.id} style={styles.entry} wrap={false}>
-                    <Text style={styles.entryTitle}>
-                      {p.name}
-                      {p.link ? (
-                        <Link src={p.link} style={styles.railLink}>
-                          {"  ↗"}
-                        </Link>
-                      ) : null}
-                    </Text>
+                    <View style={styles.entryTop}>
+                      <Text style={styles.entryTitle}>
+                        {p.name}
+                        {p.link ? (
+                          <Link src={p.link.startsWith("http") ? p.link : `https://${p.link}`} style={styles.railLink}>
+                            {` (${formatDisplayLink(p.link)})`}
+                          </Link>
+                        ) : null}
+                      </Text>
+                    </View>
                     {p.description ? <Text style={styles.projMeta}>{p.description}</Text> : null}
                     {p.bullets.map((b, i) => (
-                      <Bullet key={i}>{b}</Bullet>
+                      <Bullet key={i} styles={styles}>{b}</Bullet>
                     ))}
                   </View>
                 ))}
@@ -224,7 +215,7 @@ export function ProfessionalPdfView({ resume }: { resume: Resume }) {
               <View key={sec.id}>
                 <Text style={[styles.sectionTitle, styles.mainHead]}>{sec.heading}</Text>
                 {sec.bullets.map((b, i) => (
-                  <Bullet key={i}>{b}</Bullet>
+                  <Bullet key={i} styles={styles}>{b}</Bullet>
                 ))}
               </View>
             ))}

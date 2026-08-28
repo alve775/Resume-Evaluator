@@ -19,6 +19,10 @@ import {
   dateRange,
 } from "../docx-shared";
 
+function formatDisplayLink(val: string): string {
+  return val.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
+}
+
 /** Smaller heading for the narrow left rail. */
 function railHeading(text: string): Paragraph {
   return new Paragraph({
@@ -29,7 +33,7 @@ function railHeading(text: string): Paragraph {
         text: text.toUpperCase(),
         bold: true,
         color: DOCX.INK,
-        size: 17,
+        size: 18,
         characterSpacing: 12,
       }),
     ],
@@ -39,32 +43,34 @@ function railHeading(text: string): Paragraph {
 function railText(text: string, color = DOCX.BODY): Paragraph {
   return new Paragraph({
     spacing: { after: 20 },
-    children: [new TextRun({ text, size: 17, color })],
+    children: [new TextRun({ text, size: 18, color })],
   });
 }
 
 function railLabel(text: string): Paragraph {
   return new Paragraph({
     spacing: { before: 40, after: 10 },
-    children: [new TextRun({ text, bold: true, size: 17, color: DOCX.INK })],
+    children: [new TextRun({ text, bold: true, size: 18, color: DOCX.INK })],
   });
 }
 
 const NONE = { style: BorderStyle.NONE, size: 0, color: "auto" };
 
 /**
- * Plain, light two-column DOCX — mirrors the professional PDF template.
- * Slim left rail (contact / skills / education) + main column; monochrome,
- * a single hairline divider between the columns, no shading.
+ * Plain, light two-column DOCX (Times New Roman) — mirrors the professional PDF template.
  */
-export function professionalToDocx(resume: Resume): Document {
+export function professionalToDocx(resume: Resume, fontName: string): Document {
   const c = resume.contact;
 
   // ── Rail ──
   const rail: Paragraph[] = [];
-  const contactBits = [c.email, c.phone, c.location, c.linkedin, c.website].filter(
-    (x): x is string => Boolean(x),
-  );
+  const contactBits: string[] = [];
+  if (c.email) contactBits.push(c.email);
+  if (c.phone) contactBits.push(c.phone);
+  if (c.location) contactBits.push(c.location);
+  if (c.linkedin) contactBits.push(formatDisplayLink(c.linkedin));
+  if (c.website) contactBits.push(formatDisplayLink(c.website));
+
   if (contactBits.length) {
     rail.push(railHeading("Contact"));
     for (const l of contactBits) rail.push(railText(l));
@@ -80,7 +86,7 @@ export function professionalToDocx(resume: Resume): Document {
     rail.push(railHeading("Education"));
     for (const ed of resume.education) {
       rail.push(railLabel(ed.institution));
-      if (ed.degree) rail.push(railText(ed.degree));
+      if (ed.degree) rail.push(new Paragraph({ spacing: { after: 20 }, children: [new TextRun({ text: ed.degree, size: 18, color: DOCX.BODY })] }));
       if (ed.startDate || ed.endDate) rail.push(railText(dateRange(ed.startDate, ed.endDate), DOCX.MUTE));
       if (ed.detail) rail.push(railText(ed.detail, DOCX.MUTE));
     }
@@ -104,9 +110,7 @@ export function professionalToDocx(resume: Resume): Document {
   if (resume.projects.length) {
     main.push(sectionHeading("Projects"));
     for (const p of resume.projects) {
-      main.push(entryPara(p.name, p.link ? `  (${p.link})` : undefined));
-      if (p.description) main.push(metaPara(p.description, 19));
-      for (const b of p.bullets) main.push(bulletPara(b));
+      childrenPushProject(main, p);
     }
   }
   for (const sec of resume.additionalSections) {
@@ -115,13 +119,13 @@ export function professionalToDocx(resume: Resume): Document {
   }
 
   const railCell = new TableCell({
-    width: { size: 33, type: WidthType.PERCENTAGE },
+    width: { size: 32, type: WidthType.PERCENTAGE },
     margins: { top: 60, bottom: 60, left: 0, right: 220 },
     borders: { top: NONE, bottom: NONE, left: NONE, right: { style: BorderStyle.SINGLE, size: 4, color: DOCX.LINE } },
     children: rail,
   });
   const mainCell = new TableCell({
-    width: { size: 67, type: WidthType.PERCENTAGE },
+    width: { size: 68, type: WidthType.PERCENTAGE },
     margins: { top: 60, bottom: 60, left: 260, right: 0 },
     borders: { top: NONE, bottom: NONE, left: NONE, right: NONE },
     children: main,
@@ -136,10 +140,10 @@ export function professionalToDocx(resume: Resume): Document {
   // Full-width header above the columns
   const header: Paragraph[] = [];
   if (c.name) {
-    header.push(new Paragraph({ spacing: { after: 20 }, children: [new TextRun({ text: c.name, bold: true, size: 40, color: DOCX.INK })] }));
+    header.push(new Paragraph({ spacing: { after: 20 }, children: [new TextRun({ text: c.name, bold: true, size: 44, color: DOCX.INK })] }));
   }
   if (c.title) {
-    header.push(new Paragraph({ children: [new TextRun({ text: c.title, size: 21, color: DOCX.MUTE })] }));
+    header.push(new Paragraph({ children: [new TextRun({ text: c.title, size: 22, color: DOCX.MUTE })] }));
   }
   header.push(
     new Paragraph({
@@ -150,6 +154,7 @@ export function professionalToDocx(resume: Resume): Document {
   );
 
   return new Document({
+    styles: { default: { document: { run: { font: fontName } } } },
     sections: [
       {
         properties: { page: { margin: { top: 720, bottom: 720, left: 780, right: 780 } } },
@@ -157,4 +162,10 @@ export function professionalToDocx(resume: Resume): Document {
       },
     ],
   });
+}
+
+function childrenPushProject(main: Paragraph[], p: Resume["projects"][0]) {
+  main.push(entryPara(p.name, p.link ? `  (${formatDisplayLink(p.link)})` : undefined));
+  if (p.description) main.push(metaPara(p.description, 19));
+  for (const b of p.bullets) main.push(bulletPara(b));
 }

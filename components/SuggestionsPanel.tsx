@@ -93,24 +93,40 @@ export default function SuggestionsPanel({ suggestions, resolutions, onAccept, o
                 </div>
               </div>
               {resolution ? (
-                <p className="mt-2 text-xs font-medium text-slate-500">
-                  {resolution === "accepted" ? "✓ Accepted" : "✕ Dismissed"}
+                <p className={`mt-2 text-xs font-medium ${
+                  resolution === "accepted" ? "text-green-600" : "text-slate-400"
+                }`}>
+                  {resolution === "accepted"
+                    ? s.proposed
+                      ? "Applied to your resume"
+                      : "Noted — edit manually in the editor"
+                    : "Dismissed"}
                 </p>
               ) : (
                 <div className="mt-3 flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => onAccept(s)}
-                    className="rounded-lg bg-green-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-green-700"
-                  >
-                    Accept
-                  </button>
+                  {s.proposed ? (
+                    <button
+                      type="button"
+                      onClick={() => onAccept(s)}
+                      className="rounded-lg bg-green-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-green-700"
+                    >
+                      Accept fix
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => onAccept(s)}
+                      className="rounded-lg border border-green-300 bg-green-50 px-3 py-1.5 text-sm font-medium text-green-700 hover:bg-green-100"
+                    >
+                      Got it
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => onReject(s.id)}
                     className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100"
                   >
-                    Reject
+                    Dismiss
                   </button>
                 </div>
               )}

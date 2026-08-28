@@ -122,21 +122,41 @@ function asSeverity(v: unknown): Severity {
 }
 
 function asField(v: unknown): FieldRef | undefined {
-  if (!v || typeof v !== "object") return undefined;
-  const o = v as Record<string, unknown>;
-  const type = asString(o.type);
-  if (!VALID_FIELD_TYPES.has(type)) return undefined;
-  if (type === "summary") return { type: "summary" }; // summary ref has no `field`
-  const field = asString(o.field);
-  if (!field) return undefined;
-  if (type === "contact") return { type: "contact", field };
-  // Collection refs need a valid index.
-  const index = Number((o as { index?: unknown }).index);
-  if (!Number.isInteger(index) || index < 0) return undefined;
-  if (type === "experience") return { type: "experience", index, field };
-  if (type === "education") return { type: "education", index, field };
-  if (type === "project") return { type: "project", index, field };
-  if (type === "skills") return { type: "skills", index, field };
+  if (!v) return undefined;
+
+  // Handle string formats like "linkedin", "contact.email", "summary"
+  if (typeof v === "string") {
+    const s = v.toLowerCase().trim();
+    if (s === "summary") return { type: "summary" };
+    if (s === "name" || s === "title" || s === "email" || s === "phone" || s === "location" || s === "website" || s === "linkedin") {
+      return { type: "contact", field: s };
+    }
+    if (s.startsWith("contact.")) {
+      return { type: "contact", field: s.replace("contact.", "") };
+    }
+  }
+
+  // Handle object formats
+  if (typeof v === "object") {
+    const o = v as Record<string, unknown>;
+    const type = asString(o.type || o.section);
+    const field = asString(o.field || o.target || o.property);
+
+    if (type === "summary" || field === "summary") return { type: "summary" };
+
+    if (type === "contact" || field === "linkedin" || field === "website" || field === "email" || field === "phone" || field === "location" || field === "name" || field === "title") {
+      return { type: "contact", field: field || type };
+    }
+
+    const index = Number((o as { index?: unknown }).index ?? 0);
+    const safeIndex = Number.isInteger(index) && index >= 0 ? index : 0;
+
+    if (type === "experience") return { type: "experience", index: safeIndex, field: field || "bullets" };
+    if (type === "education") return { type: "education", index: safeIndex, field: field || "degree" };
+    if (type === "project") return { type: "project", index: safeIndex, field: field || "bullets" };
+    if (type === "skills") return { type: "skills", index: safeIndex, field: field || "items" };
+  }
+
   return undefined;
 }
 

@@ -7,10 +7,11 @@ export const runtime = "nodejs";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { resume, templateId, format } = body as {
+    const { resume, templateId, format, fontId } = body as {
       resume: Resume;
       templateId: string;
       format: "pdf" | "docx";
+      fontId?: string;
     };
 
     if (!resume || typeof templateId !== "string") {
@@ -28,8 +29,8 @@ export async function POST(req: NextRequest) {
 
     const buffer =
       format === "pdf"
-        ? await renderResumePdf(resume, templateId)
-        : await renderResumeDocx(resume, templateId);
+        ? await renderResumePdf(resume, templateId, fontId)
+        : await renderResumeDocx(resume, templateId, fontId);
 
     const safeName =
       (resume.contact?.name || "resume")

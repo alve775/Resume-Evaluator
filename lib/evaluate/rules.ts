@@ -202,7 +202,7 @@ export class RuleBasedEvaluator implements Evaluator {
               first,
             );
           };
-          e.bullets.forEach((b) => {
+          e.bullets.forEach((b, bi) => {
             if (b.trim().length < 25 || needsActionVerb(b)) {
               suggestions.push({
                 id: sid(),
@@ -211,6 +211,8 @@ export class RuleBasedEvaluator implements Evaluator {
                 title: "Revise a bullet point",
                 reason: `"${b.trim()}" could start with a strong action verb and measurable outcome.`,
                 original: b.trim(),
+                field: { type: "experience", index: i, field: "bullets" },
+                bulletIndex: bi,
               });
             }
           });

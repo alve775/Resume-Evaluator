@@ -70,11 +70,12 @@ async function callOpenAICompatible(
   messages: ChatMessage[],
   useJsonFormat: boolean,
   signal: AbortSignal,
+  temperature: number = 0.1,
 ): Promise<ChatJSONResult> {
   const body: Record<string, unknown> = {
     model: OPENAI_MODEL,
     messages,
-    temperature: 0.4,
+    temperature,
   };
   if (useJsonFormat) body.response_format = { type: "json_object" };
   const res = await fetch(`${OPENAI_BASE_URL}/chat/completions`, {
@@ -103,6 +104,7 @@ async function callOpenAICompatible(
 export async function chatJSONWithStatus(
   messages: ChatMessage[],
   timeoutMs: number = TIMEOUT_MS,
+  temperature: number = 0.1,
 ): Promise<ChatJSONResult> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -116,9 +118,9 @@ export async function chatJSONWithStatus(
       }
       // Try with json_object formatting first; retry without it in case the
       // provider (e.g. some OpenRouter free models) rejects response_format.
-      const jsonMode = await callOpenAICompatible(messages, true, controller.signal);
+      const jsonMode = await callOpenAICompatible(messages, true, controller.signal, temperature);
       if (jsonMode.content) return jsonMode;
-      return await callOpenAICompatible(messages, false, controller.signal);
+      return await callOpenAICompatible(messages, false, controller.signal, temperature);
     }
 
     if (PROVIDER !== "ollama") {
@@ -139,7 +141,7 @@ export async function chatJSONWithStatus(
         // Ignored harmlessly by non-reasoning models if OLLAMA_MODEL is swapped.
         think: false,
         format: "json",
-        options: { temperature: 0.4 },
+        options: { temperature },
         messages,
       }),
     });
@@ -168,8 +170,9 @@ export async function chatJSONWithStatus(
 export async function chatJSON(
   messages: ChatMessage[],
   timeoutMs: number = TIMEOUT_MS,
+  temperature: number = 0.1,
 ): Promise<string | null> {
-  return (await chatJSONWithStatus(messages, timeoutMs)).content;
+  return (await chatJSONWithStatus(messages, timeoutMs, temperature)).content;
 }
 
 export interface LLMStatus {

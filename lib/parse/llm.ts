@@ -27,7 +27,7 @@ import {
  * can't be validated, so the caller can fall back to the regex parser.
  */
 
-const SYSTEM_PROMPT = `You are a precise resume parser. You are given the raw text of a resume (extracted from a PDF or DOCX, so layout and column order may be imperfect). Convert it into a single JSON object with EXACTLY this shape and nothing else (no markdown, no commentary):
+const SYSTEM_PROMPT = `You are a strictly verbatim resume parser. You are given the raw text of a resume (extracted from a PDF or DOCX, so layout and column order may be imperfect). Convert it into a single JSON object with EXACTLY this shape and nothing else (no markdown, no commentary):
 
 {
   "contact": {
@@ -58,20 +58,21 @@ const SYSTEM_PROMPT = `You are a precise resume parser. You are given the raw te
 }
 
 CRITICAL RULES:
-- DO NOT invent, add, embellish, or reword anything. Copy the person's actual text. This is extraction, not writing. Never fabricate employers, dates, degrees, or bullet points.
-- Map EVERY section by meaning, no matter what it is titled. Examples: "Industrial Experience"/"Work History"/"Employment" -> experience; "Selected Projects"/"Personal Projects" -> projects.
-- "skills" is ONLY for actual skills/technologies/tools/competencies (e.g. "Programming", "Frameworks", "Tools"). Do NOT put awards, publications, leadership, or languages here.
-- Any section that is not contact/summary/experience/education/projects/skills goes in "additionalSections" as its own entry — "Research & Publications", "Achievements"/"Awards", "Leadership"/"Activities", "Certifications", "Languages", "Volunteering", "Interests", etc. Set "heading" to the section's title verbatim, and "bullets" to its entries — ONE bullet per distinct item, each kept as a full readable line (never split a sentence into fragments).
-- "name" is the human's name only. If the first line is a document title (e.g. "... General Technical CV" or "Resume of ..."), that is NOT the name; find the actual person name.
-- Do NOT truncate any field. Copy full values.
-- Remove page furniture: page numbers ("1 of 1", "Page 2"), headers/footers repeated across pages, and stray artifacts.
-- For experience/projects, split the description into bullet points ("bullets"); keep each bullet as written. Use "Present" for an ongoing endDate.
-- Omit sections that don't exist by returning an empty array (or "" for strings). Never drop real content — if unsure where something belongs, prefer keeping it (e.g. as a skills group) over discarding it.
+- STRICTLY VERBATIM EXTRACTION ONLY: DO NOT rewrite, improve, polish, summarize, or enhance ANY text.
+- Every single bullet point, summary, job description, and title MUST be copied 100% word-for-word exactly as written in the resume text.
+- DO NOT add action verbs. DO NOT add metrics or numbers that are not in the text. DO NOT fix grammar or rephrase sentences.
+- Map EVERY section by meaning: e.g. "Industrial Experience"/"Work History" -> experience; "Selected Projects" -> projects.
+- "skills" is ONLY for actual skills/technologies/tools/competencies (e.g. "Programming", "Frameworks", "Tools").
+- Any section that is not contact/summary/experience/education/projects/skills goes in "additionalSections" as its own entry — "Research & Publications", "Achievements"/"Awards", "Leadership"/"Activities", "Certifications", "Languages", "Volunteering", etc. Set "heading" to the section's title verbatim, and "bullets" to its entries verbatim.
+- "name" is the human's name only.
+- Remove page furniture: page numbers ("1 of 1", "Page 2"), headers/footers repeated across pages.
+- For experience/projects, split into bullet points; keep each bullet exactly as written.
+- Omit sections that don't exist by returning an empty array (or "" for strings).
 
 Return ONLY the JSON object.`;
 
 function buildUserPrompt(text: string): string {
-  return `Parse this resume text into the JSON described above. Extract exactly what is written — do not improve it.\n\nRESUME TEXT:\n"""\n${text}\n"""`;
+  return `Extract this resume text verbatim into the JSON described above. Do NOT rewrite or improve any text. Copy word-for-word.\n\nRESUME TEXT:\n"""\n${text}\n"""`;
 }
 
 let uid = 0;
@@ -244,7 +245,7 @@ export async function structureResumeWithLLM(
     { role: "system", content: SYSTEM_PROMPT },
     { role: "user", content: buildUserPrompt(text) },
   ];
-  const result = await chatJSONWithStatus(messages);
+  const result = await chatJSONWithStatus(messages, undefined, 0.0);
   if (!result.content) return { resume: null, detail: result.detail };
   const resume = parseResumeJson(result.content);
   return resume
