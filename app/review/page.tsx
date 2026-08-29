@@ -12,6 +12,7 @@ import ScorePanel from "@/components/ScorePanel";
 import SuggestionsPanel, { type Resolution } from "@/components/SuggestionsPanel";
 import ResumeEditor from "@/components/ResumeEditor";
 import ResumePreview from "@/components/preview/ResumePreview";
+import JobMatchPanel from "@/components/JobMatchPanel";
 
 export default function ReviewPage() {
   const [workspace, setWorkspace] = useState<ReturnType<typeof loadWorkspace>>(null);
@@ -269,6 +270,8 @@ export default function ReviewPage() {
             onAccept={handleAccept}
             onReject={handleReject}
           />
+
+          <JobMatchPanel resume={resume} />
         </div>
 
         <div className="lg:col-span-2">

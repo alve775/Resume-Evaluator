@@ -86,7 +86,20 @@ export default function SuggestionsPanel({ suggestions, resolutions, onAccept, o
                     {s.original && s.proposed ? (
                       <div className="mt-2 space-y-1 rounded bg-white p-2 text-xs">
                         <p className="text-red-600 line-through">{s.original}</p>
-                        {s.proposed ? <p className="text-green-700">{s.proposed}</p> : null}
+                        <p className="text-green-700">{s.proposed}</p>
+                        {s.verification ? (
+                          s.verification.status === "safe" ? (
+                            <p className="flex items-center gap-1 pt-1 text-[11px] font-medium text-green-600">
+                              <span>🛡️</span> Safe rewrite — no new facts introduced
+                            </p>
+                          ) : (
+                            <p className="pt-1 text-[11px] font-medium text-amber-600">
+                              ⚠ Adds unverified {s.verification.addedClaims.length === 1 ? "claim" : "claims"}:{" "}
+                              <span className="font-semibold">{s.verification.addedClaims.join(", ")}</span>
+                              {" "}— confirm this is true before accepting
+                            </p>
+                          )
+                        ) : null}
                       </div>
                     ) : null}
                   </div>

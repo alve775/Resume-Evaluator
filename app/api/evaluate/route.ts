@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { RuleBasedEvaluator } from "@/lib/evaluate/rules";
-import { evaluateWithLLM } from "@/lib/evaluate/llm";
+import { evaluateResume } from "@/lib/evaluate";
 import type { Resume } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -24,11 +23,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Prefer LLM; fall back to rule-based.
-    let evaluation = await evaluateWithLLM(resume);
-    if (!evaluation) {
-      evaluation = await new RuleBasedEvaluator().evaluate(resume);
-    }
+    const evaluation = await evaluateResume(resume);
 
     return NextResponse.json({ evaluation });
   } catch (err) {

@@ -1,4 +1,4 @@
-import type { Evaluation } from "@/lib/evaluate/types";
+import type { Evaluation, EvidenceItem } from "@/lib/evaluate/types";
 
 function scoreColor(score: number): string {
   if (score >= 80) return "text-green-600";
@@ -12,6 +12,30 @@ function ringColor(score: number): string {
   return "#dc2626";
 }
 
+const STATUS_MARK: Record<EvidenceItem["status"], { icon: string; cls: string }> = {
+  pass: { icon: "✓", cls: "text-green-600" },
+  warn: { icon: "!", cls: "text-amber-600" },
+  fail: { icon: "✕", cls: "text-red-600" },
+};
+
+const ENGINE_BADGE: Record<string, { label: string; cls: string; title: string }> = {
+  hybrid: {
+    label: "Rules + AI",
+    cls: "bg-indigo-100 text-indigo-700",
+    title: "Score computed from deterministic checks; notes & rewrites from an AI model",
+  },
+  llm: {
+    label: "AI-powered",
+    cls: "bg-indigo-100 text-indigo-700",
+    title: "Scored by an AI model",
+  },
+  rules: {
+    label: "Deterministic",
+    cls: "bg-slate-100 text-slate-500",
+    title: "Scored purely by deterministic checks (AI model unavailable)",
+  },
+};
+
 export default function ScorePanel({ evaluation }: { evaluation: Evaluation }) {
   const { overall, categories } = evaluation;
   const r = 52;
@@ -24,18 +48,17 @@ export default function ScorePanel({ evaluation }: { evaluation: Evaluation }) {
         <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
           ATS Readiness Score
         </h2>
-        {evaluation.engine === "llm" ? (
-          <span
-            className="rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-indigo-700"
-            title="Scored by an AI model (local Ollama or Groq)"
-          >
-            AI-powered
-          </span>
-        ) : (
-          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-            Basic checks
-          </span>
-        )}
+        {(() => {
+          const b = ENGINE_BADGE[evaluation.engine ?? "rules"] ?? ENGINE_BADGE.rules;
+          return (
+            <span
+              className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${b.cls}`}
+              title={b.title}
+            >
+              {b.label}
+            </span>
+          );
+        })()}
       </div>
       <div className="flex items-center gap-6">
         <div className="relative h-32 w-32 shrink-0">
@@ -78,17 +101,35 @@ export default function ScorePanel({ evaluation }: { evaluation: Evaluation }) {
                   style={{ width: `${pct}%`, backgroundColor: ringColor(pct) }}
                 />
               </div>
-              {cat.notes.length > 0 && (
+              {cat.evidence && cat.evidence.length > 0 ? (
+                <ul className="mt-1.5 space-y-0.5 text-xs text-slate-500">
+                  {cat.evidence.map((ev, i) => {
+                    const mark = STATUS_MARK[ev.status];
+                    return (
+                      <li key={i} className="flex gap-1.5">
+                        <span className={`font-bold ${mark.cls}`}>{mark.icon}</span>
+                        <span>{ev.detail || ev.label}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : cat.notes.length > 0 ? (
                 <ul className="mt-1 list-inside list-disc text-xs text-slate-500">
                   {cat.notes.slice(0, 3).map((n, i) => (
                     <li key={i}>{n}</li>
                   ))}
                 </ul>
-              )}
+              ) : null}
             </div>
           );
         })}
       </div>
+
+      <p className="mt-4 text-[11px] leading-relaxed text-slate-400">
+        Each section score is computed from the deterministic checks above — the
+        same input always produces the same score. Written suggestions are generated
+        by an AI model.
+      </p>
     </div>
   );
 }

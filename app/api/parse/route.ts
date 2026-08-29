@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { parseResumeFile } from "@/lib/parse";
-import { RuleBasedEvaluator } from "@/lib/evaluate/rules";
-import { evaluateWithLLM } from "@/lib/evaluate/llm";
+import { evaluateResume } from "@/lib/evaluate";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -30,12 +29,8 @@ export async function POST(req: NextRequest) {
       file.type,
     );
 
-    // Prefer the local LLM; fall back to the rule-based engine if it's
-    // unavailable, times out, or returns unusable output.
-    let evaluation = await evaluateWithLLM(resume);
-    if (!evaluation) {
-      evaluation = await new RuleBasedEvaluator().evaluate(resume);
-    }
+    // Deterministic explainable score + LLM notes/suggestions (rules fallback).
+    const evaluation = await evaluateResume(resume);
 
     return NextResponse.json({ resume, evaluation, format, parser });
   } catch (err) {

@@ -3,8 +3,8 @@ import UploadForm from "@/components/UploadForm";
 
 const FEATURES = [
   {
-    title: "ATS Readiness Score",
-    desc: "An instant 0–100 score with per-section breakdowns for contact, summary, experience, education and skills.",
+    title: "Explainable ATS Score",
+    desc: "A 0–100 score computed from transparent, deterministic checks — every point traces to a concrete observation, not a black-box guess.",
   },
   {
     title: "Smart Suggestions",
@@ -43,6 +43,11 @@ export default function Home() {
 
       <section className="mb-12">
         <UploadForm />
+        <p className="mx-auto mt-4 max-w-2xl text-center text-xs text-slate-400">
+          Your resume is processed in memory to generate your analysis and is never
+          saved on our servers. Resume text is sent to our AI provider only to
+          produce the written suggestions.
+        </p>
       </section>
 
       <section className="grid gap-6 sm:grid-cols-3">
