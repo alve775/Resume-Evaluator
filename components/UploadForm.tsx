@@ -4,6 +4,7 @@ import { useRef, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { saveWorkspace, type Workspace } from "@/lib/client/store";
 import type { ParserStatus } from "@/lib/parse";
+import { AlertIcon, UploadIcon } from "@/components/ui/icons";
 
 const ACCEPT = ".pdf,.docx";
 // Vercel Functions accept request bodies up to 4.5 MB. Leave headroom for
@@ -105,6 +106,7 @@ export default function UploadForm() {
     <div>
       <button
         type="button"
+        disabled={busy}
         onClick={() => inputRef.current?.click()}
         onDragOver={(e) => {
           e.preventDefault();
@@ -116,31 +118,43 @@ export default function UploadForm() {
           setDragging(false);
           handleFile(e.dataTransfer.files?.[0]);
         }}
-        className={`w-full rounded-2xl border-2 border-dashed p-12 text-center transition-colors ${
+        className={`group relative w-full cursor-pointer overflow-hidden rounded-2xl border border-dashed p-8 text-center transition-all duration-200 sm:p-10 ${
           dragging
-            ? "border-blue-500 bg-blue-50"
-            : "border-slate-300 bg-white hover:border-blue-400 hover:bg-slate-50"
-        }`}
+            ? "border-signal bg-signal/[0.07] scale-[1.01]"
+            : "border-line-2 bg-surface/60 hover:border-signal/60 hover:bg-surface-2/60"
+        } disabled:cursor-wait`}
       >
-        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-blue-100">
-          <svg className="h-8 w-8 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
-          </svg>
+        <div
+          className={`mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-xl border transition-colors ${
+            dragging
+              ? "border-signal/50 bg-signal/15 text-signal"
+              : "border-line-2 bg-surface-2 text-ink-2 group-hover:border-signal/40 group-hover:text-signal"
+          }`}
+        >
+          {busy ? (
+            <span
+              className="border-signal/25 border-t-signal h-6 w-6 animate-spin rounded-full border-2"
+              aria-hidden="true"
+            />
+          ) : (
+            <UploadIcon className="h-6 w-6" />
+          )}
         </div>
+
         {busy ? (
           <>
-            <p className="text-lg font-medium text-slate-700">Analyzing your resume…</p>
-            <p className="mt-2 text-sm text-slate-500">
-              Your local AI model is scoring it and writing suggestions — may take a few seconds
+            <p className="font-display text-ink text-lg font-medium">Analyzing your resume…</p>
+            <p className="text-ink-3 mt-1.5 text-sm">
+              Running every deterministic check, then drafting suggestions — a few seconds
             </p>
           </>
         ) : (
           <>
-            <p className="text-lg font-semibold text-slate-800">
-              Drop your resume here or click to browse
+            <p className="font-display text-ink text-lg font-medium">
+              Drop your resume here, or click to browse
             </p>
-            <p className="mt-2 text-sm text-slate-500">
-              PDF or DOCX · we’ll score it and suggest improvements
+            <p className="text-ink-3 mt-1.5 font-mono text-xs tracking-wide">
+              PDF or DOCX · max 4 MB · nothing is stored
             </p>
           </>
         )}
@@ -153,7 +167,13 @@ export default function UploadForm() {
         onChange={(e) => handleFile(e.target.files?.[0])}
       />
       {error ? (
-        <p className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>
+        <p
+          role="alert"
+          className="border-bad/30 bg-bad/10 text-bad mt-4 flex items-start gap-2.5 rounded-xl border px-4 py-3 text-sm"
+        >
+          <AlertIcon className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{error}</span>
+        </p>
       ) : null}
     </div>
   );

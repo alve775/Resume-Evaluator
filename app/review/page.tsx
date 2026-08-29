@@ -13,6 +13,14 @@ import SuggestionsPanel, { type Resolution } from "@/components/SuggestionsPanel
 import ResumeEditor from "@/components/ResumeEditor";
 import ResumePreview from "@/components/preview/ResumePreview";
 import JobMatchPanel from "@/components/JobMatchPanel";
+import SiteHeader from "@/components/site/SiteHeader";
+import SiteFooter from "@/components/site/SiteFooter";
+import {
+  AlertIcon,
+  ArrowRightIcon,
+  DocumentIcon,
+  DownloadIcon,
+} from "@/components/ui/icons";
 
 export default function ReviewPage() {
   const [workspace, setWorkspace] = useState<ReturnType<typeof loadWorkspace>>(null);
@@ -127,106 +135,139 @@ export default function ReviewPage() {
 
   if (!resume || !workspace || !evaluation) {
     return (
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-center px-6 py-24 text-center">
-        <h1 className="text-2xl font-bold text-slate-900">No resume loaded yet</h1>
-        <p className="mt-2 text-slate-600">Upload a resume to get started, or start over.</p>
-        <div className="mt-6">
+      <>
+        <SiteHeader variant="app" />
+        <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-center px-6 py-24 text-center">
+          <div className="border-line-2 bg-surface-2 text-ink-3 mb-6 flex h-14 w-14 items-center justify-center rounded-2xl border">
+            <DocumentIcon className="h-6 w-6" />
+          </div>
+          <h1 className="font-display text-ink text-2xl font-semibold tracking-tight">
+            No resume loaded yet
+          </h1>
+          <p className="text-ink-2 mt-2 max-w-sm text-sm leading-relaxed">
+            Your working copy lives in this browser session only — upload a resume to
+            get started.
+          </p>
           <Link
             href="/"
-            className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+            className="bg-signal text-on-signal hover:bg-signal-dim mt-7 inline-flex cursor-pointer items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold transition-colors"
           >
             Upload a resume
+            <ArrowRightIcon className="h-4 w-4" />
           </Link>
-        </div>
-      </main>
+        </main>
+        <SiteFooter />
+      </>
     );
   }
 
   return (
-    <main className="mx-auto w-full max-w-7xl flex-1 px-6 py-8">
-      <header className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <Link href="/" className="text-sm text-slate-500 hover:text-slate-700">
-            ← Back to upload
-          </Link>
-          <h1 className="mt-1 text-2xl font-bold text-slate-900">
-            {resume.contact.name || "Your resume"}
-          </h1>
-          <p className="text-sm text-slate-500">
-            Source: {workspace.filename} ({workspace.format.toUpperCase()})
-          </p>
-          {workspace.parser?.engine === "heuristic" ? (
-            <p className="mt-2 max-w-2xl rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
-              AI parsing was unavailable, so this used the basic parser. Check every section before exporting. {workspace.parser.detail}
+    <>
+      <SiteHeader variant="app" />
+      <main className="mx-auto w-full max-w-7xl flex-1 px-5 py-8 sm:px-8">
+        <header className="border-line/70 mb-8 flex flex-wrap items-end justify-between gap-4 border-b pb-6">
+          <div className="min-w-0">
+            <span className="mono-label">Reviewing</span>
+            <h1 className="font-display text-ink mt-2 truncate text-3xl font-semibold tracking-tight">
+              {resume.contact.name || "Your resume"}
+            </h1>
+            <p className="text-ink-3 mt-1.5 font-mono text-xs tracking-wide">
+              {workspace.filename} · {workspace.format.toUpperCase()}
             </p>
-          ) : workspace.parser?.engine === "llm" ? (
-            <p className="mt-1 text-xs text-emerald-700">Parsed with AI-assisted structure detection.</p>
-          ) : null}
-        </div>
-        <button
-          type="button"
-          onClick={() => clearWorkspace()}
-          className="text-sm text-slate-500 hover:text-slate-700"
-        >
-          Start over
-        </button>
-      </header>
+          </div>
+          <button
+            type="button"
+            onClick={() => clearWorkspace()}
+            className="border-line-2 text-ink-2 hover:border-line-2 hover:bg-surface-2 hover:text-ink cursor-pointer rounded-lg border px-3.5 py-2 text-sm font-medium transition-colors"
+          >
+            Start over
+          </button>
+        </header>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-1">
+        {workspace.parser?.engine === "heuristic" ? (
+          <p className="border-warn/30 bg-warn/10 text-warn mb-6 flex items-start gap-2.5 rounded-xl border px-4 py-3 text-sm leading-relaxed">
+            <AlertIcon className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>
+              AI parsing was unavailable, so this used the basic parser. Check every
+              section before exporting. {workspace.parser.detail}
+            </span>
+          </p>
+        ) : null}
+
+        <div className="grid gap-6 lg:grid-cols-3">
+          <div className="space-y-6 lg:col-span-1">
           <ScorePanel evaluation={evaluation} />
 
-          {/* Re-evaluate button */}
+          {/* Re-evaluate */}
           <div>
             <button
               type="button"
               onClick={reEvaluate}
               disabled={evaluating}
-              className={`w-full rounded-xl px-4 py-2.5 text-sm font-medium transition-colors ${
+              className={`w-full cursor-pointer rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors disabled:cursor-wait disabled:opacity-50 ${
                 dirty
-                  ? "bg-blue-600 text-white hover:bg-blue-700"
-                  : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
-              } disabled:opacity-50`}
+                  ? "bg-signal text-on-signal hover:bg-signal-dim"
+                  : "border-line-2 text-ink-2 hover:bg-surface-2 hover:text-ink border"
+              }`}
             >
-              {evaluating ? "Re-evaluating..." : dirty ? "Re-evaluate (resume changed)" : "Re-evaluate"}
+              {evaluating
+                ? "Re-evaluating…"
+                : dirty
+                  ? "Re-evaluate — resume changed"
+                  : "Re-evaluate"}
             </button>
             {evalError ? (
-              <p className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">{evalError}</p>
+              <p
+                role="alert"
+                className="border-bad/30 bg-bad/10 text-bad mt-2 rounded-lg border px-3 py-2 text-xs"
+              >
+                {evalError}
+              </p>
             ) : null}
           </div>
 
           {/* Template picker + export */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-6">
-            <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">
-              Template
-            </h2>
+          <div className="border-line bg-surface rounded-2xl border p-6">
+            <h2 className="mono-label border-line/80 mb-4 border-b pb-3">Template</h2>
             <div className="space-y-2">
               {TEMPLATE_META.map((t) => (
                 <button
                   key={t.id}
                   type="button"
+                  aria-pressed={templateId === t.id}
                   onClick={() => setTemplateId(t.id)}
-                  className={`w-full rounded-xl border p-3 text-left transition-colors ${
+                  className={`w-full cursor-pointer rounded-xl border p-3 text-left transition-colors ${
                     templateId === t.id
-                      ? "border-blue-500 bg-blue-50"
-                      : "border-slate-200 bg-white hover:border-slate-300"
+                      ? "border-signal/60 bg-signal/[0.08]"
+                      : "border-line bg-surface-2 hover:border-line-2 hover:bg-surface-3"
                   }`}
                 >
-                  <span className="font-semibold text-slate-800">{t.name}</span>
-                  <span className="mt-1 block text-xs text-slate-500">{t.description}</span>
+                  <span
+                    className={`text-sm font-medium ${
+                      templateId === t.id ? "text-signal" : "text-ink"
+                    }`}
+                  >
+                    {t.name}
+                  </span>
+                  <span className="text-ink-3 mt-1 block text-xs leading-relaxed">
+                    {t.description}
+                  </span>
                 </button>
               ))}
             </div>
 
-            <div className="mt-4">
-              <label htmlFor="font-select" className="mb-1 block text-xs font-medium text-slate-500">
+            <div className="mt-5">
+              <label
+                htmlFor="font-select"
+                className="text-ink-3 mb-1.5 block font-mono text-[10px] tracking-[0.12em] uppercase"
+              >
                 Font
               </label>
               <select
                 id="font-select"
                 value={fontId}
                 onChange={(e) => setFontId(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                className="border-line-2 bg-surface-2 text-ink focus:border-signal w-full cursor-pointer rounded-lg border px-3 py-2 text-sm transition-colors focus:outline-none"
               >
                 <optgroup label="Serif">
                   {FONT_OPTIONS.filter((f) => f.category === "serif").map((f) => (
@@ -241,26 +282,33 @@ export default function ReviewPage() {
               </select>
             </div>
 
-            <div className="mt-4 grid grid-cols-2 gap-2">
+            <div className="mt-5 grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => exportResume("pdf")}
                 disabled={exporting !== null}
-                className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+                className="bg-signal text-on-signal hover:bg-signal-dim flex cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors disabled:cursor-wait disabled:opacity-50"
               >
-                {exporting === "pdf" ? "..." : "Download PDF"}
+                <DownloadIcon className="h-4 w-4" />
+                {exporting === "pdf" ? "…" : "PDF"}
               </button>
               <button
                 type="button"
                 onClick={() => exportResume("docx")}
                 disabled={exporting !== null}
-                className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                className="border-line-2 text-ink-2 hover:bg-surface-2 hover:text-ink flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-3 py-2.5 text-sm font-medium transition-colors disabled:cursor-wait disabled:opacity-50"
               >
-                {exporting === "docx" ? "..." : "Download DOCX"}
+                <DownloadIcon className="h-4 w-4" />
+                {exporting === "docx" ? "…" : "DOCX"}
               </button>
             </div>
             {exportError ? (
-              <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">{exportError}</p>
+              <p
+                role="alert"
+                className="border-bad/30 bg-bad/10 text-bad mt-3 rounded-lg border px-3 py-2 text-xs"
+              >
+                {exportError}
+              </p>
             ) : null}
           </div>
 
@@ -274,41 +322,41 @@ export default function ReviewPage() {
           <JobMatchPanel resume={resume} />
         </div>
 
-        <div className="lg:col-span-2">
-          {/* Tab bar */}
-          <div className="mb-4 flex gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1">
-            <button
-              type="button"
-              onClick={() => setActiveTab("edit")}
-              className={`flex-1 rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
-                activeTab === "edit"
-                  ? "bg-white text-slate-900 shadow-sm"
-                  : "text-slate-500 hover:text-slate-700"
-              }`}
+          <div className="lg:col-span-2">
+            {/* Tab bar */}
+            <div
+              role="tablist"
+              aria-label="Resume view"
+              className="border-line bg-surface mb-5 flex gap-1 rounded-xl border p-1"
             >
-              Edit
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab("preview")}
-              className={`flex-1 rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
-                activeTab === "preview"
-                  ? "bg-white text-slate-900 shadow-sm"
-                  : "text-slate-500 hover:text-slate-700"
-              }`}
-            >
-              Preview
-            </button>
-          </div>
+              {(["edit", "preview"] as const).map((tab) => (
+                <button
+                  key={tab}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === tab}
+                  onClick={() => setActiveTab(tab)}
+                  className={`flex-1 cursor-pointer rounded-lg px-4 py-2 text-sm font-medium capitalize transition-colors ${
+                    activeTab === tab
+                      ? "bg-surface-3 text-ink"
+                      : "text-ink-3 hover:text-ink-2"
+                  }`}
+                >
+                  {tab}
+                </button>
+              ))}
+            </div>
 
-          {/* Tab content */}
-          {activeTab === "edit" ? (
-            <ResumeEditor resume={resume} onChange={updateResume} />
-          ) : (
-            <ResumePreview resume={resume} templateId={templateId} fontId={fontId} />
-          )}
+            {/* Tab content */}
+            {activeTab === "edit" ? (
+              <ResumeEditor resume={resume} onChange={updateResume} />
+            ) : (
+              <ResumePreview resume={resume} templateId={templateId} fontId={fontId} />
+            )}
+          </div>
         </div>
-      </div>
-    </main>
+      </main>
+      <SiteFooter />
+    </>
   );
 }

@@ -1,122 +1,172 @@
 import type { Evaluation, EvidenceItem } from "@/lib/evaluate/types";
+import { AlertIcon, CheckIcon, XIcon } from "@/components/ui/icons";
 
-function scoreColor(score: number): string {
-  if (score >= 80) return "text-green-600";
-  if (score >= 60) return "text-amber-600";
-  return "text-red-600";
+const RADIUS = 52;
+const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
+
+/**
+ * Score tiers. Thresholds and the verdict copy live together so the boundary
+ * and the sentence a user reads at that boundary can never drift apart.
+ *
+ * Ordered high → low; `tierFor` returns the first tier the score clears.
+ */
+const SCORE_TIERS = [
+  {
+    min: 80,
+    token: "var(--color-good)",
+    text: "text-good",
+    verdict: "Looking strong — a few polish touches and you're ready to apply.",
+  },
+  {
+    min: 60,
+    token: "var(--color-warn)",
+    text: "text-warn",
+    verdict: "Solid foundation. Work through the suggestions to stand out.",
+  },
+  {
+    min: 0,
+    token: "var(--color-bad)",
+    text: "text-bad",
+    verdict: "Needs work. The checks below show exactly what is costing you points.",
+  },
+] as const;
+
+function tierFor(score: number) {
+  return SCORE_TIERS.find((t) => score >= t.min) ?? SCORE_TIERS[SCORE_TIERS.length - 1];
 }
 
-function ringColor(score: number): string {
-  if (score >= 80) return "#16a34a";
-  if (score >= 60) return "#d97706";
-  return "#dc2626";
-}
-
-const STATUS_MARK: Record<EvidenceItem["status"], { icon: string; cls: string }> = {
-  pass: { icon: "✓", cls: "text-green-600" },
-  warn: { icon: "!", cls: "text-amber-600" },
-  fail: { icon: "✕", cls: "text-red-600" },
+const STATUS_MARK: Record<
+  EvidenceItem["status"],
+  { Icon: typeof CheckIcon; cls: string }
+> = {
+  pass: { Icon: CheckIcon, cls: "text-good" },
+  warn: { Icon: AlertIcon, cls: "text-warn" },
+  fail: { Icon: XIcon, cls: "text-bad" },
 };
 
 const ENGINE_BADGE: Record<string, { label: string; cls: string; title: string }> = {
   hybrid: {
     label: "Rules + AI",
-    cls: "bg-indigo-100 text-indigo-700",
+    cls: "border-line-2 bg-surface-2 text-ink-2",
     title: "Score computed from deterministic checks; notes & rewrites from an AI model",
   },
   llm: {
     label: "AI-powered",
-    cls: "bg-indigo-100 text-indigo-700",
+    cls: "border-line-2 bg-surface-2 text-ink-2",
     title: "Scored by an AI model",
   },
   rules: {
     label: "Deterministic",
-    cls: "bg-slate-100 text-slate-500",
+    cls: "border-line bg-surface-2 text-ink-3",
     title: "Scored purely by deterministic checks (AI model unavailable)",
   },
 };
 
 export default function ScorePanel({ evaluation }: { evaluation: Evaluation }) {
   const { overall, categories } = evaluation;
-  const r = 52;
-  const c = 2 * Math.PI * r;
-  const filled = (overall / 100) * c;
+  const tier = tierFor(overall);
+  const offset = CIRCUMFERENCE * (1 - overall / 100);
+  const badge = ENGINE_BADGE[evaluation.engine ?? "rules"] ?? ENGINE_BADGE.rules;
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-6">
-      <div className="mb-4 flex items-center justify-between">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
-          ATS Readiness Score
-        </h2>
-        {(() => {
-          const b = ENGINE_BADGE[evaluation.engine ?? "rules"] ?? ENGINE_BADGE.rules;
-          return (
-            <span
-              className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${b.cls}`}
-              title={b.title}
-            >
-              {b.label}
-            </span>
-          );
-        })()}
+    <div className="edge-lit border-line bg-surface relative rounded-2xl border p-6">
+      <div className="border-line/80 mb-5 flex items-center justify-between border-b pb-4">
+        <h2 className="mono-label">ATS Readiness Score</h2>
+        <span
+          className={`rounded-full border px-2.5 py-1 font-mono text-[10px] tracking-[0.12em] uppercase ${badge.cls}`}
+          title={badge.title}
+        >
+          {badge.label}
+        </span>
       </div>
-      <div className="flex items-center gap-6">
-        <div className="relative h-32 w-32 shrink-0">
+
+      {/* Dial */}
+      <div className="flex items-center gap-5">
+        <div className="relative h-28 w-28 shrink-0">
           <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90">
-            <circle cx="60" cy="60" r={r} fill="none" stroke="#e2e8f0" strokeWidth="10" />
             <circle
-              cx="60" cy="60" r={r} fill="none"
-              stroke={ringColor(overall)} strokeWidth="10" strokeLinecap="round"
-              strokeDasharray={`${filled} ${c - filled}`}
+              cx="60"
+              cy="60"
+              r={RADIUS}
+              fill="none"
+              stroke="var(--color-surface-3)"
+              strokeWidth="9"
+            />
+            <circle
+              cx="60"
+              cy="60"
+              r={RADIUS}
+              fill="none"
+              stroke={tier.token}
+              strokeWidth="9"
+              strokeLinecap="round"
+              strokeDasharray={CIRCUMFERENCE}
+              className="animate-dial"
+              style={
+                {
+                  "--dial-circumference": CIRCUMFERENCE,
+                  "--dial-offset": offset,
+                } as React.CSSProperties
+              }
             />
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <span className={`text-3xl font-extrabold ${scoreColor(overall)}`}>{overall}</span>
-            <span className="text-xs text-slate-500">/ 100</span>
+            <span
+              className={`font-display text-[34px] leading-none font-semibold tracking-tight tabular-nums ${tier.text}`}
+            >
+              {overall}
+            </span>
+            <span className="text-ink-3 mt-1 font-mono text-[10px] tracking-widest">/ 100</span>
           </div>
         </div>
-        <div className="flex-1">
-          <p className="text-sm text-slate-600">
-            {overall >= 80
-              ? "Looking strong — a few polish touches and you’re ready to apply."
-              : overall >= 60
-                ? "Solid foundation. Address the suggestions to stand out."
-                : "Needs work. Review the suggestions below to improve your chances."}
-          </p>
-        </div>
+        <p className="text-ink-2 flex-1 text-sm leading-relaxed">{tier.verdict}</p>
       </div>
 
-      <div className="mt-6 space-y-3">
-        {categories.map((cat) => {
+      {/* Categories + the evidence behind each */}
+      <div className="mt-7 space-y-5">
+        {categories.map((cat, i) => {
           const pct = Math.round(cat.score * 100);
+          const catTier = tierFor(pct);
           return (
             <div key={cat.id}>
-              <div className="mb-1 flex items-center justify-between text-sm">
-                <span className="font-medium text-slate-700">{cat.label}</span>
-                <span className={`font-semibold ${scoreColor(pct)}`}>{pct}</span>
+              <div className="mb-1.5 flex items-baseline justify-between gap-2 text-sm">
+                <span className="text-ink font-medium">{cat.label}</span>
+                <span className={`font-mono text-xs tabular-nums ${catTier.text}`}>{pct}</span>
               </div>
-              <div className="h-2 overflow-hidden rounded-full bg-slate-100">
+              <div className="bg-surface-3 h-1.5 overflow-hidden rounded-full">
                 <div
-                  className="h-full rounded-full transition-all"
-                  style={{ width: `${pct}%`, backgroundColor: ringColor(pct) }}
+                  className="animate-bar h-full rounded-full"
+                  style={
+                    {
+                      width: `${pct}%`,
+                      backgroundColor: catTier.token,
+                      "--reveal-delay": `${150 + i * 90}ms`,
+                    } as React.CSSProperties
+                  }
                 />
               </div>
+
               {cat.evidence && cat.evidence.length > 0 ? (
-                <ul className="mt-1.5 space-y-0.5 text-xs text-slate-500">
-                  {cat.evidence.map((ev, i) => {
-                    const mark = STATUS_MARK[ev.status];
+                <ul className="mt-2.5 space-y-1.5">
+                  {cat.evidence.map((ev, j) => {
+                    const { Icon, cls } = STATUS_MARK[ev.status];
                     return (
-                      <li key={i} className="flex gap-1.5">
-                        <span className={`font-bold ${mark.cls}`}>{mark.icon}</span>
-                        <span>{ev.detail || ev.label}</span>
+                      <li key={j} className="flex items-start gap-2">
+                        <Icon className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${cls}`} />
+                        <span className="text-ink-3 text-xs leading-snug">
+                          {ev.detail || ev.label}
+                        </span>
                       </li>
                     );
                   })}
                 </ul>
               ) : cat.notes.length > 0 ? (
-                <ul className="mt-1 list-inside list-disc text-xs text-slate-500">
-                  {cat.notes.slice(0, 3).map((n, i) => (
-                    <li key={i}>{n}</li>
+                <ul className="mt-2 space-y-1">
+                  {cat.notes.slice(0, 3).map((n, j) => (
+                    <li key={j} className="text-ink-3 flex items-start gap-2 text-xs leading-snug">
+                      <span className="text-ink-3/60 mt-1.5 h-1 w-1 shrink-0 rounded-full bg-current" />
+                      {n}
+                    </li>
                   ))}
                 </ul>
               ) : null}
@@ -125,10 +175,10 @@ export default function ScorePanel({ evaluation }: { evaluation: Evaluation }) {
         })}
       </div>
 
-      <p className="mt-4 text-[11px] leading-relaxed text-slate-400">
-        Each section score is computed from the deterministic checks above — the
-        same input always produces the same score. Written suggestions are generated
-        by an AI model.
+      <p className="border-line/80 text-ink-3 mt-6 border-t pt-4 text-[11px] leading-relaxed">
+        Each section score is computed from the deterministic checks above — the same
+        input always produces the same score. Written suggestions are generated by an
+        AI model.
       </p>
     </div>
   );

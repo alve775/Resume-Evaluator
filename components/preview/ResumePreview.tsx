@@ -63,14 +63,20 @@ const wrapper: React.CSSProperties = {
   padding: "16px 0",
 };
 
+/**
+ * The paper stays white on purpose — it is a facsimile of the exported PDF,
+ * so the dark UI theme deliberately stops at its edge. Only the framing
+ * (shadow depth, border) is tuned for the surrounding dark canvas.
+ */
 const paper: React.CSSProperties = {
   width: "100%",
   maxWidth: 680,
   minHeight: 880,
   background: "#ffffff",
-  border: "1px solid #e2e8f0",
-  borderRadius: 8,
-  boxShadow: "0 4px 24px rgba(0,0,0,0.06), 0 1px 4px rgba(0,0,0,0.04)",
+  border: "1px solid rgba(0,0,0,0.08)",
+  borderRadius: 10,
+  boxShadow: "0 24px 60px rgba(0,0,0,0.55), 0 2px 8px rgba(0,0,0,0.35)",
   padding: "38px 46px",
   overflow: "hidden",
+  colorScheme: "light",
 };

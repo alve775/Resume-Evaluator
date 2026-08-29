@@ -1,24 +1,232 @@
 @import "tailwindcss";
 
-:root {
-  --background: #f8fafc;
-  --foreground: #0f172a;
+/* ============================================================================
+   Design tokens — "precision instrument"
+   Near-black canvas, layered graphite surfaces, one signal-lime accent.
+   Tailwind v4 generates utilities from every --color-* declared here
+   (bg-surface, text-ink-2, border-line, ring-signal, …).
+   ========================================================================== */
+@theme {
+  /* Ground & surfaces */
+  --color-canvas: #0a0b0d;
+  --color-surface: #101217;
+  --color-surface-2: #171a20;
+  --color-surface-3: #1e222a;
+
+  /* Hairlines.
+     --color-line is decorative only (card edges, dividers) and carries no
+     contrast requirement. --color-line-2 outlines interactive controls —
+     inputs, buttons, the dropzone — so it must clear WCAG 1.4.11 non-text
+     contrast (3:1) against the surfaces it sits on. Measured: 3.44:1 on
+     --color-surface, 3.20:1 on --color-surface-2. */
+  --color-line: #23262e;
+  --color-line-2: #646a75;
+
+  /* Text. Every step clears WCAG AA (4.5:1) on canvas, surface, surface-2 and
+     surface-3 — ink-3 is used at 11–13px, so the 3:1 large-text allowance
+     does not apply to it. Measured floor for ink-3: 4.52:1. */
+  --color-ink: #f3f5f7;
+  --color-ink-2: #a2a9b4;
+  --color-ink-3: #818997;
+
+  /* Accent — the single signal colour. Used for CTAs, the score arc, focus. */
+  --color-signal: #c2f04b;
+  --color-signal-dim: #93b833;
+  --color-on-signal: #0a0b0d;
+
+  /* Status — tuned for luminance on a near-black ground, not the light-mode set */
+  --color-good: #4ade80;
+  --color-warn: #fbbf24;
+  --color-bad: #f87171;
+
+  /* Typography */
+  --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", monospace;
+
+  /* Motion */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+/* ============================================================================
+   Base
+   ========================================================================== */
+html {
+  color-scheme: dark;
+  scroll-behavior: smooth;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
 }
 
-/* Bundled resume fonts — used by the HTML previews (mirrors the PDF export). */
+::selection {
+  background: var(--color-signal);
+  color: var(--color-on-signal);
+}
+
+/* One consistent focus ring everywhere — never removed, only restyled. */
+:focus-visible {
+  outline: 2px solid var(--color-signal);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: var(--color-canvas);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-line-2);
+  border-radius: 8px;
+  border: 2px solid var(--color-canvas);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #3c414d;
+}
+
+/* ============================================================================
+   Utilities
+   ========================================================================== */
+
+/* Mono micro-label: the "instrument panel" voice. */
+.mono-label {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-ink-3);
+}
+
+/* Faint engineering grid, fading out downward. Purely decorative. */
+.grid-backdrop {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 64px 64px;
+  -webkit-mask-image: radial-gradient(ellipse 100% 60% at 50% 0%, #000 30%, transparent 75%);
+  mask-image: radial-gradient(ellipse 100% 60% at 50% 0%, #000 30%, transparent 75%);
+}
+
+/* Soft lime bloom behind the hero. */
+.signal-glow::before {
+  content: "";
+  position: absolute;
+  inset: -20% 10% auto 10%;
+  height: 420px;
+  background: radial-gradient(ellipse at 50% 0%, rgba(194, 240, 75, 0.1), transparent 68%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Hairline top-edge highlight — reads as a light source above the card. */
+.edge-lit {
+  position: relative;
+}
+.edge-lit::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  background: linear-gradient(
+    to right,
+    transparent,
+    rgba(255, 255, 255, 0.12) 25%,
+    rgba(255, 255, 255, 0.12) 75%,
+    transparent
+  );
+  pointer-events: none;
+}
+
+/* ============================================================================
+   Motion — scroll reveal driven by <Reveal>, plus hero entrance
+   ========================================================================== */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes dial-draw {
+  from {
+    stroke-dashoffset: var(--dial-circumference);
+  }
+  to {
+    stroke-dashoffset: var(--dial-offset);
+  }
+}
+
+@keyframes bar-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes pulse-ring {
+  0%,
+  100% {
+    opacity: 0.4;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* Reveal-on-scroll: hidden until the observer flips data-visible. */
+[data-reveal] {
+  opacity: 0;
+}
+[data-reveal][data-visible="true"] {
+  animation: rise 0.6s var(--ease-out-expo) forwards;
+  animation-delay: var(--reveal-delay, 0ms);
+}
+
+.animate-dial {
+  animation: dial-draw 1.1s var(--ease-out-expo) forwards;
+}
+
+.animate-bar {
+  transform-origin: left;
+  animation: bar-grow 0.9s var(--ease-out-expo) forwards;
+  animation-delay: var(--reveal-delay, 0ms);
+}
+
+/* Anyone who asks for less motion gets the end state immediately. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  [data-reveal] {
+    opacity: 1;
+  }
+}
+
+/* ============================================================================
+   Bundled resume fonts — used by the HTML previews (mirrors the PDF export).
+   These render inside the white "paper" surface and are intentionally
+   untouched by the dark UI theme.
+   ========================================================================== */
 @font-face {
   font-family: "EB Garamond";
   font-weight: 400;
@@ -67,4 +275,3 @@ body {
   font-display: swap;
   src: url("/fonts/SourceSans-Bold.ttf") format("truetype");
 }
-

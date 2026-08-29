@@ -3,29 +3,58 @@
 import { useState } from "react";
 import type { Resume } from "@/lib/types";
 import { matchJobDescription, type MatchResult, type MatchTerm } from "@/lib/match/jd";
+import { AlertIcon, CheckIcon, XIcon } from "@/components/ui/icons";
 
-function scoreColor(s: number): string {
-  if (s >= 75) return "text-green-600";
-  if (s >= 50) return "text-amber-600";
-  return "text-red-600";
+const MATCH_TIERS = [
+  { min: 75, token: "var(--color-good)", text: "text-good" },
+  { min: 50, token: "var(--color-warn)", text: "text-warn" },
+  { min: 0, token: "var(--color-bad)", text: "text-bad" },
+] as const;
+
+function tierFor(score: number) {
+  return MATCH_TIERS.find((t) => score >= t.min) ?? MATCH_TIERS[MATCH_TIERS.length - 1];
 }
 
-const MARK: Record<MatchTerm["status"], { icon: string; cls: string }> = {
-  matched: { icon: "✓", cls: "text-green-600" },
-  partial: { icon: "△", cls: "text-amber-600" },
-  missing: { icon: "✕", cls: "text-red-600" },
+const MARK: Record<MatchTerm["status"], { Icon: typeof CheckIcon; cls: string }> = {
+  matched: { Icon: CheckIcon, cls: "text-good" },
+  partial: { Icon: AlertIcon, cls: "text-warn" },
+  missing: { Icon: XIcon, cls: "text-bad" },
 };
 
 function TermRow({ t }: { t: MatchTerm }) {
-  const m = MARK[t.status];
+  const { Icon, cls } = MARK[t.status];
   return (
-    <li className="flex items-baseline justify-between gap-2 py-0.5">
-      <span className="flex items-baseline gap-1.5">
-        <span className={`font-bold ${m.cls}`}>{m.icon}</span>
-        <span className="text-slate-700">{t.term}</span>
+    <li className="flex items-baseline justify-between gap-2 py-1">
+      <span className="flex min-w-0 items-baseline gap-2">
+        <Icon className={`h-3 w-3 shrink-0 translate-y-0.5 ${cls}`} />
+        <span className="text-ink-2 truncate">{t.term}</span>
       </span>
-      {t.where ? <span className="text-[11px] text-slate-400">{t.where}</span> : null}
+      {t.where ? (
+        <span className="text-ink-3 shrink-0 font-mono text-[10px] tracking-wide">{t.where}</span>
+      ) : null}
     </li>
+  );
+}
+
+function TermGroup({
+  title,
+  cls,
+  terms,
+}: {
+  title: string;
+  cls: string;
+  terms: MatchTerm[];
+}) {
+  if (terms.length === 0) return null;
+  return (
+    <div className="mt-4">
+      <p className={`font-mono text-[10px] tracking-[0.12em] uppercase ${cls}`}>{title}</p>
+      <ul className="mt-1.5 text-xs">
+        {terms.map((t) => (
+          <TermRow key={t.term} t={t} />
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -45,93 +74,91 @@ export default function JobMatchPanel({ resume }: { resume: Resume }) {
   };
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-6">
-      <h2 className="mb-1 text-sm font-semibold uppercase tracking-wide text-slate-500">
-        Job Match
-      </h2>
-      <p className="mb-3 text-xs text-slate-500">
-        Paste a full job posting (its requirements and skills) to see which ones your
-        resume demonstrates — not just the job title.
+    <div className="border-line bg-surface rounded-2xl border p-6">
+      <h2 className="mono-label">Job Match</h2>
+      <p className="text-ink-3 mt-2 mb-3 text-xs leading-relaxed">
+        Paste a full job posting — its requirements and skills — to see which ones your
+        resume actually demonstrates, not just the job title.
       </p>
+
       <textarea
         value={jd}
         onChange={(e) => setJd(e.target.value)}
         placeholder="Paste the full job description here…"
-        className="min-h-24 w-full resize-y rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+        aria-label="Job description"
+        className="border-line-2 bg-surface-2 text-ink placeholder:text-ink-3 focus:border-signal min-h-24 w-full resize-y rounded-lg border px-3 py-2 text-sm transition-colors focus:outline-none"
       />
+
       <div className="mt-2 flex items-center justify-between">
         <button
           type="button"
           onClick={tryExample}
-          className="text-xs font-medium text-blue-600 hover:text-blue-700"
+          className="text-signal hover:text-ink cursor-pointer text-xs font-medium transition-colors"
         >
           Try an example
         </button>
-        <span className="text-[11px] text-slate-400">{jd.trim() ? `${jd.trim().length} chars` : ""}</span>
+        <span className="text-ink-3 font-mono text-[10px] tabular-nums">
+          {jd.trim() ? `${jd.trim().length} chars` : ""}
+        </span>
       </div>
+
       <button
         type="button"
         onClick={() => match(jd)}
         disabled={!jd.trim()}
-        className="mt-2 w-full rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+        className="bg-signal text-on-signal hover:bg-signal-dim mt-3 w-full cursor-pointer rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-35"
       >
         Match to this job
       </button>
 
       {result ? (
         result.total === 0 ? (
-          <p className="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
+          <p className="border-warn/30 bg-warn/10 text-warn mt-4 rounded-lg border px-3 py-2.5 text-xs leading-relaxed">
             No skills from our vocabulary appeared in that text — it looks like a job
             title rather than a full posting. Paste the description with its
-            requirements/skills, or hit <span className="font-semibold">Try an example</span>.
+            requirements, or hit <span className="font-semibold">Try an example</span>.
           </p>
         ) : (
-          <div className="mt-4">
+          <div className="mt-5">
             <div className="flex items-baseline justify-between">
-              <span className="text-sm font-medium text-slate-700">Skills match</span>
-              <span className={`text-2xl font-extrabold ${scoreColor(result.score)}`}>
+              <span className="text-ink text-sm font-medium">Skills match</span>
+              <span
+                className={`font-display text-2xl font-semibold tabular-nums ${tierFor(result.score).text}`}
+              >
                 {result.score}
-                <span className="text-sm font-semibold text-slate-400">/100</span>
+                <span className="text-ink-3 text-sm font-normal">/100</span>
               </span>
             </div>
-            <div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-100">
+            <div className="bg-surface-3 mt-2 h-1.5 overflow-hidden rounded-full">
               <div
-                className="h-full rounded-full"
+                className="animate-bar h-full rounded-full"
                 style={{
                   width: `${result.score}%`,
-                  backgroundColor: result.score >= 75 ? "#16a34a" : result.score >= 50 ? "#d97706" : "#dc2626",
+                  backgroundColor: tierFor(result.score).token,
                 }}
               />
             </div>
-            <p className="mt-1 text-[11px] text-slate-400">
-              {result.matched.length} matched · {result.partial.length} partial · {result.missing.length} missing
-              &nbsp;— of {result.total} skills the posting asks for.
+            <p className="text-ink-3 mt-2 text-[11px] leading-relaxed">
+              {result.matched.length} matched · {result.partial.length} partial ·{" "}
+              {result.missing.length} missing — of {result.total} skills the posting asks
+              for.
             </p>
 
-            {result.missing.length > 0 && (
-              <div className="mt-3">
-                <p className="text-xs font-semibold text-red-600">Missing — not found in your resume</p>
-                <ul className="mt-1 text-xs">
-                  {result.missing.map((t) => <TermRow key={t.term} t={t} />)}
-                </ul>
-              </div>
-            )}
-            {result.partial.length > 0 && (
-              <div className="mt-3">
-                <p className="text-xs font-semibold text-amber-600">Weak — mentioned but not emphasized</p>
-                <ul className="mt-1 text-xs">
-                  {result.partial.map((t) => <TermRow key={t.term} t={t} />)}
-                </ul>
-              </div>
-            )}
-            {result.matched.length > 0 && (
-              <div className="mt-3">
-                <p className="text-xs font-semibold text-green-600">Strong — clearly demonstrated</p>
-                <ul className="mt-1 text-xs">
-                  {result.matched.map((t) => <TermRow key={t.term} t={t} />)}
-                </ul>
-              </div>
-            )}
+            <TermGroup
+              title="Missing — not found in your resume"
+              cls="text-bad"
+              terms={result.missing}
+            />
+            <TermGroup
+              title="Weak — mentioned but not emphasized"
+              cls="text-warn"
+              terms={result.partial}
+            />
+            <TermGroup
+              title="Strong — clearly demonstrated"
+              cls="text-good"
+              terms={result.matched}
+            />
           </div>
         )
       ) : null}
