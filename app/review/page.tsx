@@ -138,7 +138,7 @@ export default function ReviewPage() {
       <>
         <SiteHeader variant="app" />
         <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-center px-6 py-24 text-center">
-          <div className="border-line-2 bg-surface-2 text-ink-3 mb-6 flex h-14 w-14 items-center justify-center rounded-2xl border">
+          <div className="border-line bg-surface-2 text-ink-3 mb-6 flex h-14 w-14 items-center justify-center rounded-2xl border">
             <DocumentIcon className="h-6 w-6" />
           </div>
           <h1 className="font-display text-ink text-2xl font-semibold tracking-tight">
@@ -165,20 +165,21 @@ export default function ReviewPage() {
     <>
       <SiteHeader variant="app" />
       <main className="mx-auto w-full max-w-7xl flex-1 px-5 py-8 sm:px-8">
-        <header className="border-line/70 mb-8 flex flex-wrap items-end justify-between gap-4 border-b pb-6">
+        {/* Compact toolbar — this identifies the file being edited, it is not a
+            page title, so it stays at body scale. */}
+        <header className="border-line/70 mb-5 flex flex-wrap items-center justify-between gap-3 border-b pb-4">
           <div className="min-w-0">
-            <span className="mono-label">Reviewing</span>
-            <h1 className="font-display text-ink mt-2 truncate text-3xl font-semibold tracking-tight">
+            <h1 className="text-ink truncate text-base font-medium">
               {resume.contact.name || "Your resume"}
             </h1>
-            <p className="text-ink-3 mt-1.5 font-mono text-xs tracking-wide">
+            <p className="text-ink-3 mt-0.5 truncate text-xs">
               {workspace.filename} · {workspace.format.toUpperCase()}
             </p>
           </div>
           <button
             type="button"
             onClick={() => clearWorkspace()}
-            className="border-line-2 text-ink-2 hover:border-line-2 hover:bg-surface-2 hover:text-ink cursor-pointer rounded-lg border px-3.5 py-2 text-sm font-medium transition-colors"
+            className="border-line-2 text-ink-2 hover:bg-surface-2 hover:text-ink cursor-pointer rounded-md border px-3 py-1.5 text-[13px] transition-colors"
           >
             Start over
           </button>
@@ -194,8 +195,8 @@ export default function ReviewPage() {
           </p>
         ) : null}
 
-        <div className="grid gap-6 lg:grid-cols-3">
-          <div className="space-y-6 lg:col-span-1">
+        <div className="grid gap-4 lg:grid-cols-3">
+          <div className="space-y-3 lg:col-span-1">
           <ScorePanel evaluation={evaluation} />
 
           {/* Re-evaluate */}
@@ -204,7 +205,7 @@ export default function ReviewPage() {
               type="button"
               onClick={reEvaluate}
               disabled={evaluating}
-              className={`w-full cursor-pointer rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors disabled:cursor-wait disabled:opacity-50 ${
+              className={`w-full cursor-pointer rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors disabled:cursor-wait disabled:opacity-50 ${
                 dirty
                   ? "bg-signal text-on-signal hover:bg-signal-dim"
                   : "border-line-2 text-ink-2 hover:bg-surface-2 hover:text-ink border"
@@ -227,8 +228,8 @@ export default function ReviewPage() {
           </div>
 
           {/* Template picker + export */}
-          <div className="border-line bg-surface rounded-2xl border p-6">
-            <h2 className="mono-label border-line/80 mb-4 border-b pb-3">Template</h2>
+          <div className="border-line bg-surface rounded-lg border p-4">
+            <h2 className="text-ink border-line/80 mb-3 border-b pb-2 text-sm font-medium">Template</h2>
             <div className="space-y-2">
               {TEMPLATE_META.map((t) => (
                 <button
@@ -236,20 +237,20 @@ export default function ReviewPage() {
                   type="button"
                   aria-pressed={templateId === t.id}
                   onClick={() => setTemplateId(t.id)}
-                  className={`w-full cursor-pointer rounded-xl border p-3 text-left transition-colors ${
+                  className={`w-full cursor-pointer rounded-md border p-2.5 text-left transition-colors ${
                     templateId === t.id
                       ? "border-signal/60 bg-signal/[0.08]"
                       : "border-line bg-surface-2 hover:border-line-2 hover:bg-surface-3"
                   }`}
                 >
                   <span
-                    className={`text-sm font-medium ${
+                    className={`text-[13px] font-medium ${
                       templateId === t.id ? "text-signal" : "text-ink"
                     }`}
                   >
                     {t.name}
                   </span>
-                  <span className="text-ink-3 mt-1 block text-xs leading-relaxed">
+                  <span className="text-ink-3 mt-0.5 block text-[11px] leading-snug">
                     {t.description}
                   </span>
                 </button>
@@ -259,7 +260,7 @@ export default function ReviewPage() {
             <div className="mt-5">
               <label
                 htmlFor="font-select"
-                className="text-ink-3 mb-1.5 block font-mono text-[10px] tracking-[0.12em] uppercase"
+                className="text-ink-2 mb-1 block text-[11px]"
               >
                 Font
               </label>
@@ -267,7 +268,7 @@ export default function ReviewPage() {
                 id="font-select"
                 value={fontId}
                 onChange={(e) => setFontId(e.target.value)}
-                className="border-line-2 bg-surface-2 text-ink focus:border-signal w-full cursor-pointer rounded-lg border px-3 py-2 text-sm transition-colors focus:outline-none"
+                className="border-line-2 bg-surface-2 text-ink focus:border-signal w-full cursor-pointer rounded-md border px-2.5 py-1.5 text-[13px] transition-colors focus:outline-none"
               >
                 <optgroup label="Serif">
                   {FONT_OPTIONS.filter((f) => f.category === "serif").map((f) => (
@@ -287,7 +288,7 @@ export default function ReviewPage() {
                 type="button"
                 onClick={() => exportResume("pdf")}
                 disabled={exporting !== null}
-                className="bg-signal text-on-signal hover:bg-signal-dim flex cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors disabled:cursor-wait disabled:opacity-50"
+                className="bg-signal text-on-signal hover:bg-signal-dim flex cursor-pointer items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors disabled:cursor-wait disabled:opacity-50"
               >
                 <DownloadIcon className="h-4 w-4" />
                 {exporting === "pdf" ? "…" : "PDF"}
@@ -296,7 +297,7 @@ export default function ReviewPage() {
                 type="button"
                 onClick={() => exportResume("docx")}
                 disabled={exporting !== null}
-                className="border-line-2 text-ink-2 hover:bg-surface-2 hover:text-ink flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-3 py-2.5 text-sm font-medium transition-colors disabled:cursor-wait disabled:opacity-50"
+                className="border-line-2 text-ink-2 hover:bg-surface-2 hover:text-ink flex cursor-pointer items-center justify-center gap-1.5 rounded-md border px-3 py-1.5 text-[13px] transition-colors disabled:cursor-wait disabled:opacity-50"
               >
                 <DownloadIcon className="h-4 w-4" />
                 {exporting === "docx" ? "…" : "DOCX"}
@@ -324,10 +325,12 @@ export default function ReviewPage() {
 
           <div className="lg:col-span-2">
             {/* Tab bar */}
+            {/* Segmented control sized to its content — two tabs do not need
+                the full column width. */}
             <div
               role="tablist"
               aria-label="Resume view"
-              className="border-line bg-surface mb-5 flex gap-1 rounded-xl border p-1"
+              className="border-line bg-surface mb-3 inline-flex gap-0.5 rounded-md border p-0.5"
             >
               {(["edit", "preview"] as const).map((tab) => (
                 <button
@@ -336,9 +339,9 @@ export default function ReviewPage() {
                   role="tab"
                   aria-selected={activeTab === tab}
                   onClick={() => setActiveTab(tab)}
-                  className={`flex-1 cursor-pointer rounded-lg px-4 py-2 text-sm font-medium capitalize transition-colors ${
+                  className={`cursor-pointer rounded px-4 py-1.5 text-[13px] capitalize transition-colors ${
                     activeTab === tab
-                      ? "bg-surface-3 text-ink"
+                      ? "bg-surface-3 text-ink font-medium"
                       : "text-ink-3 hover:text-ink-2"
                   }`}
                 >

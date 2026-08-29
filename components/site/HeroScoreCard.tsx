@@ -26,21 +26,21 @@ const EVIDENCE = [
   { status: "pass", text: "No tables or text boxes — parses cleanly" },
 ] as const;
 
-function barColor(value: number): string {
-  if (value >= 80) return "var(--color-good)";
-  if (value >= 60) return "var(--color-warn)";
-  return "var(--color-bad)";
-}
+/**
+ * Bars encode magnitude, not state, so they all draw in the accent — the
+ * pass/warn status lives in the evidence icons below, where it belongs.
+ */
+const MAGNITUDE = "var(--color-signal)";
 
 export default function HeroScoreCard() {
   const offset = CIRCUMFERENCE * (1 - SCORE / 100);
 
   return (
-    <div className="edge-lit border-line bg-surface/90 relative overflow-hidden rounded-2xl border p-6 shadow-2xl shadow-black/40 backdrop-blur-sm sm:p-7">
+    <div className="edge-lit border-line bg-surface relative overflow-hidden rounded-xl border p-6 shadow-xl shadow-black/20 sm:p-7">
       {/* Header */}
       <div className="border-line/80 mb-6 flex items-center justify-between border-b pb-4">
         <span className="mono-label">ATS Readiness</span>
-        <span className="border-line-2 bg-surface-2 text-ink-2 rounded-full border px-2.5 py-1 font-mono text-[10px] tracking-[0.12em] uppercase">
+        <span className="border-line bg-surface-2 text-ink-2 rounded-full border px-2.5 py-1 font-mono text-[10px] tracking-[0.12em] uppercase">
           Rules + AI
         </span>
       </div>
@@ -96,7 +96,7 @@ export default function HeroScoreCard() {
                   style={
                     {
                       width: `${cat.value}%`,
-                      backgroundColor: barColor(cat.value),
+                      backgroundColor: MAGNITUDE,
                       "--reveal-delay": `${300 + i * 110}ms`,
                     } as React.CSSProperties
                   }

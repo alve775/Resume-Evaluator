@@ -57,10 +57,19 @@ function PreviewBody({
   }
 }
 
+/**
+ * A "mat" behind the paper, like the grey surround in a document viewer.
+ * The white page against the app ground is a 14.4:1 step; the mat gives the
+ * eye an intermediate surface so it lands softly instead of glaring. (On the
+ * original near-black build that step was 19.7:1.)
+ */
 const wrapper: React.CSSProperties = {
   display: "flex",
   justifyContent: "center",
-  padding: "16px 0",
+  padding: "28px 20px",
+  background: "var(--color-surface)",
+  border: "1px solid var(--color-line)",
+  borderRadius: 12,
 };
 
 /**
@@ -73,9 +82,9 @@ const paper: React.CSSProperties = {
   maxWidth: 680,
   minHeight: 880,
   background: "#ffffff",
-  border: "1px solid rgba(0,0,0,0.08)",
-  borderRadius: 10,
-  boxShadow: "0 24px 60px rgba(0,0,0,0.55), 0 2px 8px rgba(0,0,0,0.35)",
+  border: "1px solid rgba(0,0,0,0.10)",
+  borderRadius: 6,
+  boxShadow: "0 2px 6px rgba(0,0,0,0.28), 0 12px 32px rgba(0,0,0,0.22)",
   padding: "38px 46px",
   overflow: "hidden",
   colorScheme: "light",

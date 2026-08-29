@@ -83,7 +83,7 @@ export default function Home() {
               {/* Copy + CTA */}
               <div>
                 <Reveal>
-                  <span className="border-line-2 bg-surface-2/70 text-ink-2 inline-flex items-center gap-2 rounded-full border px-3 py-1.5 font-mono text-[10px] tracking-[0.14em] uppercase">
+                  <span className="border-line bg-surface-2/70 text-ink-2 inline-flex items-center gap-2 rounded-full border px-3 py-1.5 font-mono text-[10px] tracking-[0.14em] uppercase">
                     <span className="bg-signal h-1.5 w-1.5 rounded-full" aria-hidden="true" />
                     Deterministic · not a black box
                   </span>
@@ -288,9 +288,9 @@ export default function Home() {
                   <Reveal
                     key={cap.title}
                     delay={i * 90}
-                    className="border-line bg-surface/60 hover:border-line-2 hover:bg-surface group rounded-2xl border p-6 transition-colors sm:p-7"
+                    className="border-line bg-surface/60 hover:border-signal/35 hover:bg-surface group rounded-2xl border p-6 transition-colors sm:p-7"
                   >
-                    <div className="border-line-2 bg-surface-2 text-ink-2 group-hover:border-signal/40 group-hover:text-signal flex h-10 w-10 items-center justify-center rounded-xl border transition-colors">
+                    <div className="border-line bg-surface-2 text-ink-2 group-hover:border-signal/40 group-hover:text-signal flex h-10 w-10 items-center justify-center rounded-xl border transition-colors">
                       <Icon className="h-5 w-5" />
                     </div>
                     <h3 className="font-display text-ink mt-5 text-lg font-medium tracking-tight">
@@ -382,7 +382,7 @@ export default function Home() {
           <div className="mx-auto w-full max-w-6xl px-5 py-20 sm:px-8 sm:py-24">
             <Reveal className="border-line bg-surface/60 edge-lit rounded-2xl border p-7 sm:p-10">
               <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:gap-8">
-                <div className="border-line-2 bg-surface-2 text-signal flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border">
+                <div className="border-line bg-surface-2 text-signal flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border">
                   <LockIcon className="h-5 w-5" />
                 </div>
                 <div>

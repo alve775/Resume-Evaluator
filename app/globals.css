@@ -7,37 +7,48 @@
    (bg-surface, text-ink-2, border-line, ring-signal, …).
    ========================================================================== */
 @theme {
-  /* Ground & surfaces */
-  --color-canvas: #0a0b0d;
-  --color-surface: #101217;
-  --color-surface-2: #171a20;
-  --color-surface-3: #1e222a;
+  /* Ground & surfaces — a DIM dark, not a black one.
+     The page ground sits at relative luminance 0.023, lighter than GitHub's
+     "dim" theme (0.020) and ~7x lighter than this project's first near-black
+     attempt (0.003), which read as an oppressive void. Neutrals are tinted to
+     hue ~217 so the chrome sits in the same family as the blue accent.
+     Lifting the base also widens the elevation steps (1.17/1.24/1.29 here vs
+     1.10/1.14/1.23 near black), so cards separate more readily. */
+  --color-canvas: #242a33;
+  --color-surface: #2e3540;
+  --color-surface-2: #3b434e;
+  --color-surface-3: #4b5360;
 
-  /* Hairlines.
-     --color-line is decorative only (card edges, dividers) and carries no
-     contrast requirement. --color-line-2 outlines interactive controls —
-     inputs, buttons, the dropzone — so it must clear WCAG 1.4.11 non-text
-     contrast (3:1) against the surfaces it sits on. Measured: 3.44:1 on
-     --color-surface, 3.20:1 on --color-surface-2. */
-  --color-line: #23262e;
-  --color-line-2: #646a75;
+  /* Hairlines. --color-line is the decorative card edge, held at 1.88:1
+     against surface so panels actually read. --color-line-2 outlines
+     interactive controls (inputs, buttons, the dropzone) so it must clear
+     WCAG 1.4.11 non-text contrast: measured 4.14:1 on surface, 3.35:1 on
+     surface-2. */
+  --color-line: #535e6e;
+  --color-line-2: #8c96a6;
 
-  /* Text. Every step clears WCAG AA (4.5:1) on canvas, surface, surface-2 and
-     surface-3 — ink-3 is used at 11–13px, so the 3:1 large-text allowance
-     does not apply to it. Measured floor for ink-3: 4.52:1. */
-  --color-ink: #f3f5f7;
-  --color-ink-2: #a2a9b4;
-  --color-ink-3: #818997;
+  /* Text. Light-on-dark, so the LIGHTEST ground is the worst case — the
+     inverse of a light theme. Each step clears AA (4.5:1) on canvas, surface
+     and surface-2. surface-3 is only a progress track and the active-tab
+     fill, which carry primary-weight text or none; holding ink-3 to 4.5:1
+     there would flatten the three tiers into one.
+     Measured: ink 11.1 > ink-2 7.9 > ink-3 5.7 (floor 4.59). */
+  --color-ink: #f0f3f7;
+  --color-ink-2: #c8cfda;
+  --color-ink-3: #a9b0bc;
 
-  /* Accent — the single signal colour. Used for CTAs, the score arc, focus. */
-  --color-signal: #c2f04b;
-  --color-signal-dim: #93b833;
-  --color-on-signal: #0a0b0d;
+  /* Accent — the single signal colour, used for CTAs, score arcs, links and
+     focus. Named semantically, not by hue, so the whole UI re-skins from
+     these three lines. */
+  --color-signal: #69c3f5;
+  --color-signal-dim: #4fb0e6;
+  --color-on-signal: #10151c;
 
-  /* Status — tuned for luminance on a near-black ground, not the light-mode set */
-  --color-good: #4ade80;
-  --color-warn: #fbbf24;
-  --color-bad: #f87171;
+  /* Status. Confined to small marks — icons and numerals — never large fills.
+     Lifted to stay legible against the lighter dim surfaces. */
+  --color-good: #6fcf9f;
+  --color-warn: #e0b44f;
+  --color-bad: #ee95a2;
 
   /* Typography */
   --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
@@ -83,12 +94,12 @@ body {
   background: var(--color-canvas);
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--color-line-2);
+  background: #59626f;
   border-radius: 8px;
   border: 2px solid var(--color-canvas);
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #3c414d;
+  background: #6d7684;
 }
 
 /* ============================================================================
@@ -107,8 +118,8 @@ body {
 /* Faint engineering grid, fading out downward. Purely decorative. */
 .grid-backdrop {
   background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+    linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
   background-size: 64px 64px;
   -webkit-mask-image: radial-gradient(ellipse 100% 60% at 50% 0%, #000 30%, transparent 75%);
   mask-image: radial-gradient(ellipse 100% 60% at 50% 0%, #000 30%, transparent 75%);
@@ -120,7 +131,7 @@ body {
   position: absolute;
   inset: -20% 10% auto 10%;
   height: 420px;
-  background: radial-gradient(ellipse at 50% 0%, rgba(194, 240, 75, 0.1), transparent 68%);
+  background: radial-gradient(ellipse at 50% 0%, rgba(105, 195, 245, 0.09), transparent 70%);
   pointer-events: none;
   z-index: 0;
 }
@@ -137,8 +148,8 @@ body {
   background: linear-gradient(
     to right,
     transparent,
-    rgba(255, 255, 255, 0.12) 25%,
-    rgba(255, 255, 255, 0.12) 75%,
+    rgba(255, 255, 255, 0.14) 25%,
+    rgba(255, 255, 255, 0.14) 75%,
     transparent
   );
   pointer-events: none;

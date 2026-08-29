@@ -121,14 +121,14 @@ export default function UploadForm() {
         className={`group relative w-full cursor-pointer overflow-hidden rounded-2xl border border-dashed p-8 text-center transition-all duration-200 sm:p-10 ${
           dragging
             ? "border-signal bg-signal/[0.07] scale-[1.01]"
-            : "border-line-2 bg-surface/60 hover:border-signal/60 hover:bg-surface-2/60"
+            : "border-line-2 bg-surface hover:border-signal/60 hover:bg-surface-2"
         } disabled:cursor-wait`}
       >
         <div
           className={`mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-xl border transition-colors ${
             dragging
               ? "border-signal/50 bg-signal/15 text-signal"
-              : "border-line-2 bg-surface-2 text-ink-2 group-hover:border-signal/40 group-hover:text-signal"
+              : "border-line bg-surface-2 text-ink-2 group-hover:border-signal/40 group-hover:text-signal"
           }`}
         >
           {busy ? (

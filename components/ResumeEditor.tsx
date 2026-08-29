@@ -10,9 +10,11 @@ import type {
 } from "@/lib/types";
 import { XIcon } from "@/components/ui/icons";
 
+// Workspace density: this is a form people fill in repeatedly, so fields are
+// compact and labels are quiet sentence-case rather than letterspaced caps.
 const inputCls =
-  "w-full rounded-lg border border-line-2 bg-surface-2 px-3 py-2 text-sm text-ink placeholder:text-ink-3 transition-colors focus:border-signal focus:outline-none";
-const labelCls = "mb-1.5 block font-mono text-[10px] uppercase tracking-[0.12em] text-ink-3";
+  "w-full rounded-md border border-line-2 bg-surface-2 px-2.5 py-1.5 text-[13px] text-ink placeholder:text-ink-3 transition-colors focus:border-signal focus:outline-none";
+const labelCls = "mb-1 block text-[11px] text-ink-2";
 
 function Field({ label, value, onChange, placeholder, textarea }: {
   label?: string;
@@ -50,9 +52,9 @@ function Card({ title, onRemove, children, removable }: {
   removable?: boolean;
 }) {
   return (
-    <div className="border-line bg-surface-2 rounded-xl border p-4">
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <p className="text-ink truncate text-sm font-medium">{title}</p>
+    <div className="border-line bg-surface-2/40 rounded-md border p-3">
+      <div className="mb-2.5 flex items-center justify-between gap-3">
+        <p className="text-ink truncate text-[13px] font-medium">{title}</p>
         {removable && onRemove ? (
           <button
             type="button"
@@ -113,11 +115,11 @@ export default function ResumeEditor({
     });
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       {/* Contact */}
-      <section className="border-line bg-surface rounded-2xl border p-6">
-        <h3 className="mono-label border-line/80 mb-4 border-b pb-3">Contact</h3>
-        <div className="grid gap-3 sm:grid-cols-2">
+      <section className="border-line bg-surface rounded-lg border p-4">
+        <h3 className="text-ink border-line/80 mb-3 border-b pb-2 text-sm font-medium">Contact</h3>
+        <div className="grid gap-x-3 gap-y-2.5 sm:grid-cols-2">
           <Field label="Full name" value={resume.contact.name} onChange={(v) => setContact("name", v)} />
           <Field label="Headline / title" value={resume.contact.title} onChange={(v) => setContact("title", v)} />
           <Field label="Email" value={resume.contact.email} onChange={(v) => setContact("email", v)} />
@@ -129,15 +131,15 @@ export default function ResumeEditor({
       </section>
 
       {/* Summary */}
-      <section className="border-line bg-surface rounded-2xl border p-6">
-        <h3 className="mono-label border-line/80 mb-4 border-b pb-3">Summary</h3>
+      <section className="border-line bg-surface rounded-lg border p-4">
+        <h3 className="text-ink border-line/80 mb-3 border-b pb-2 text-sm font-medium">Summary</h3>
         <Field textarea value={resume.summary} placeholder="2–3 sentence professional summary" onChange={(v) => onChange({ ...resume, summary: v })} />
       </section>
 
       {/* Experience */}
-      <section className="border-line bg-surface rounded-2xl border p-6">
+      <section className="border-line bg-surface rounded-lg border p-4">
         <SectionHeader title="Experience" count={resume.experience.length} />
-        <div className="space-y-4">
+        <div className="space-y-2.5">
           {resume.experience.map((e, i) => (
             <Card
               key={e.id}
@@ -145,13 +147,13 @@ export default function ResumeEditor({
               removable
               onRemove={() => onChange({ ...resume, experience: resume.experience.filter((_, idx) => idx !== i) })}
             >
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-x-3 gap-y-2.5 sm:grid-cols-2">
                 <Field label="Job title" value={e.role} onChange={(v) => setExp(i, { role: v })} />
                 <Field label="Company" value={e.company} onChange={(v) => setExp(i, { company: v })} />
                 <Field label="Start date" value={e.startDate} onChange={(v) => setExp(i, { startDate: v })} />
                 <Field label="End date" value={e.endDate} onChange={(v) => setExp(i, { endDate: v })} />
               </div>
-              <div className="mt-3">
+              <div className="mt-2.5">
                 <label className={labelCls}>Bullet points</label>
                 <BulletEditor bullets={e.bullets} onChange={(bullets) => setExp(i, { bullets })} />
               </div>
@@ -162,9 +164,9 @@ export default function ResumeEditor({
       </section>
 
       {/* Projects */}
-      <section className="border-line bg-surface rounded-2xl border p-6">
+      <section className="border-line bg-surface rounded-lg border p-4">
         <SectionHeader title="Projects" count={resume.projects.length} />
-        <div className="space-y-4">
+        <div className="space-y-2.5">
           {resume.projects.map((p, i) => (
             <Card
               key={p.id}
@@ -172,14 +174,14 @@ export default function ResumeEditor({
               removable
               onRemove={() => onChange({ ...resume, projects: resume.projects.filter((_, idx) => idx !== i) })}
             >
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-x-3 gap-y-2.5 sm:grid-cols-2">
                 <Field label="Project name" value={p.name} onChange={(v) => setProj(i, { name: v })} />
                 <Field label="Link" value={p.link || ""} onChange={(v) => setProj(i, { link: v })} />
               </div>
-              <div className="mt-3">
+              <div className="mt-2.5">
                 <Field textarea label="Description" value={p.description || ""} onChange={(v) => setProj(i, { description: v })} />
               </div>
-              <div className="mt-3">
+              <div className="mt-2.5">
                 <label className={labelCls}>Highlights</label>
                 <BulletEditor bullets={p.bullets} onChange={(bullets) => setProj(i, { bullets })} />
               </div>
@@ -190,9 +192,9 @@ export default function ResumeEditor({
       </section>
 
       {/* Education */}
-      <section className="border-line bg-surface rounded-2xl border p-6">
+      <section className="border-line bg-surface rounded-lg border p-4">
         <SectionHeader title="Education" count={resume.education.length} />
-        <div className="space-y-4">
+        <div className="space-y-2.5">
           {resume.education.map((ed, i) => (
             <Card
               key={ed.id}
@@ -200,7 +202,7 @@ export default function ResumeEditor({
               removable
               onRemove={() => onChange({ ...resume, education: resume.education.filter((_, idx) => idx !== i) })}
             >
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-x-3 gap-y-2.5 sm:grid-cols-2">
                 <Field label="Institution" value={ed.institution} onChange={(v) => setEdu(i, { institution: v })} />
                 <Field label="Degree / certification" value={ed.degree} onChange={(v) => setEdu(i, { degree: v })} />
                 <Field label="Start date" value={ed.startDate || ""} onChange={(v) => setEdu(i, { startDate: v })} />
@@ -213,9 +215,9 @@ export default function ResumeEditor({
       </section>
 
       {/* Skills */}
-      <section className="border-line bg-surface rounded-2xl border p-6">
+      <section className="border-line bg-surface rounded-lg border p-4">
         <SectionHeader title="Skills" count={resume.skills.length} />
-        <div className="space-y-4">
+        <div className="space-y-2.5">
           {resume.skills.map((s, i) => (
             <Card
               key={s.id}
@@ -223,7 +225,7 @@ export default function ResumeEditor({
               removable
               onRemove={() => onChange({ ...resume, skills: resume.skills.filter((_, idx) => idx !== i) })}
             >
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-x-3 gap-y-2.5 sm:grid-cols-2">
                 <Field label="Category (e.g. Languages)" value={s.name} onChange={(v) => setSkill(i, { name: v })} />
                 <Field label="Skills (comma separated)" value={s.items.join(", ")} onChange={(v) => setSkill(i, { items: v.split(",").map((x) => x.trim()).filter(Boolean) })} />
               </div>
@@ -234,12 +236,12 @@ export default function ResumeEditor({
       </section>
 
       {/* Additional sections */}
-      <section className="border-line bg-surface rounded-2xl border p-6">
+      <section className="border-line bg-surface rounded-lg border p-4">
         <SectionHeader title="Additional sections" count={additionalSections.length} />
-        <p className="text-ink-3 -mt-1 mb-4 text-xs leading-relaxed">
+        <p className="text-ink-3 -mt-1 mb-3 text-[11px] leading-relaxed">
           Publications, achievements, leadership, certifications, languages — anything beyond the standard sections.
         </p>
-        <div className="space-y-4">
+        <div className="space-y-2.5">
           {additionalSections.map((s, i) => (
             <Card
               key={s.id}
@@ -258,7 +260,7 @@ export default function ResumeEditor({
                 placeholder="e.g. Research & Publications"
                 onChange={(v) => setAdditional(i, { heading: v })}
               />
-              <div className="mt-3">
+              <div className="mt-2.5">
                 <label className={labelCls}>Entries</label>
                 <BulletEditor bullets={s.bullets} onChange={(bullets) => setAdditional(i, { bullets })} />
               </div>
@@ -273,9 +275,9 @@ export default function ResumeEditor({
 
 function SectionHeader({ title, count }: { title: string; count: number }) {
   return (
-    <div className="border-line/80 mb-4 flex items-baseline justify-between border-b pb-3">
-      <h3 className="mono-label">{title}</h3>
-      <span className="text-ink-3 font-mono text-[10px] tabular-nums">{count}</span>
+    <div className="border-line/80 mb-3 flex items-baseline justify-between border-b pb-2">
+      <h3 className="text-ink text-sm font-medium">{title}</h3>
+      <span className="text-ink-3 text-[11px] tabular-nums">{count}</span>
     </div>
   );
 }
@@ -285,7 +287,7 @@ function AddButton({ label, onClick }: { label: string; onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="border-line-2 text-ink-2 hover:border-signal/50 hover:text-signal mt-4 cursor-pointer rounded-lg border border-dashed px-4 py-2 text-sm font-medium transition-colors"
+      className="border-line-2 text-ink-2 hover:border-signal/50 hover:text-signal mt-3 cursor-pointer rounded-md border border-dashed px-3 py-1.5 text-[13px] transition-colors"
     >
       + {label}
     </button>
@@ -324,7 +326,7 @@ function BulletEditor({ bullets, onChange }: { bullets: string[]; onChange: (b: 
       <button
         type="button"
         onClick={() => onChange([...bullets, ""])}
-        className="text-signal hover:text-ink cursor-pointer text-sm font-medium transition-colors"
+        className="text-signal hover:text-ink cursor-pointer text-[13px] transition-colors"
       >
         + Add bullet
       </button>

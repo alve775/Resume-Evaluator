@@ -5,11 +5,14 @@ import type { Resume } from "@/lib/types";
 import { matchJobDescription, type MatchResult, type MatchTerm } from "@/lib/match/jd";
 import { AlertIcon, CheckIcon, XIcon } from "@/components/ui/icons";
 
+/** Tier colours the numeral only; the bar is a magnitude, so it uses the accent. */
 const MATCH_TIERS = [
-  { min: 75, token: "var(--color-good)", text: "text-good" },
-  { min: 50, token: "var(--color-warn)", text: "text-warn" },
-  { min: 0, token: "var(--color-bad)", text: "text-bad" },
+  { min: 75, text: "text-good" },
+  { min: 50, text: "text-warn" },
+  { min: 0, text: "text-bad" },
 ] as const;
+
+const MAGNITUDE = "var(--color-signal)";
 
 function tierFor(score: number) {
   return MATCH_TIERS.find((t) => score >= t.min) ?? MATCH_TIERS[MATCH_TIERS.length - 1];
@@ -47,9 +50,9 @@ function TermGroup({
 }) {
   if (terms.length === 0) return null;
   return (
-    <div className="mt-4">
-      <p className={`font-mono text-[10px] tracking-[0.12em] uppercase ${cls}`}>{title}</p>
-      <ul className="mt-1.5 text-xs">
+    <div className="mt-3">
+      <p className={`text-[11px] font-medium ${cls}`}>{title}</p>
+      <ul className="mt-1 text-xs">
         {terms.map((t) => (
           <TermRow key={t.term} t={t} />
         ))}
@@ -74,8 +77,8 @@ export default function JobMatchPanel({ resume }: { resume: Resume }) {
   };
 
   return (
-    <div className="border-line bg-surface rounded-2xl border p-6">
-      <h2 className="mono-label">Job Match</h2>
+    <div className="border-line bg-surface rounded-lg border p-4">
+      <h2 className="text-ink text-sm font-medium">Job Match</h2>
       <p className="text-ink-3 mt-2 mb-3 text-xs leading-relaxed">
         Paste a full job posting — its requirements and skills — to see which ones your
         resume actually demonstrates, not just the job title.
@@ -86,7 +89,7 @@ export default function JobMatchPanel({ resume }: { resume: Resume }) {
         onChange={(e) => setJd(e.target.value)}
         placeholder="Paste the full job description here…"
         aria-label="Job description"
-        className="border-line-2 bg-surface-2 text-ink placeholder:text-ink-3 focus:border-signal min-h-24 w-full resize-y rounded-lg border px-3 py-2 text-sm transition-colors focus:outline-none"
+        className="border-line-2 bg-surface-2 text-ink placeholder:text-ink-3 focus:border-signal min-h-24 w-full resize-y rounded-lg border px-2.5 py-1.5 text-[13px] transition-colors focus:outline-none"
       />
 
       <div className="mt-2 flex items-center justify-between">
@@ -106,7 +109,7 @@ export default function JobMatchPanel({ resume }: { resume: Resume }) {
         type="button"
         onClick={() => match(jd)}
         disabled={!jd.trim()}
-        className="bg-signal text-on-signal hover:bg-signal-dim mt-3 w-full cursor-pointer rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-35"
+        className="bg-signal text-on-signal hover:bg-signal-dim mt-2.5 w-full cursor-pointer rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-35"
       >
         Match to this job
       </button>
@@ -123,7 +126,7 @@ export default function JobMatchPanel({ resume }: { resume: Resume }) {
             <div className="flex items-baseline justify-between">
               <span className="text-ink text-sm font-medium">Skills match</span>
               <span
-                className={`font-display text-2xl font-semibold tabular-nums ${tierFor(result.score).text}`}
+                className={`text-xl font-semibold tabular-nums ${tierFor(result.score).text}`}
               >
                 {result.score}
                 <span className="text-ink-3 text-sm font-normal">/100</span>
@@ -134,7 +137,7 @@ export default function JobMatchPanel({ resume }: { resume: Resume }) {
                 className="animate-bar h-full rounded-full"
                 style={{
                   width: `${result.score}%`,
-                  backgroundColor: tierFor(result.score).token,
+                  backgroundColor: MAGNITUDE,
                 }}
               />
             </div>
